@@ -410,7 +410,7 @@
 				CODE_SIGN_ENTITLEMENTS = Roll2Do/Roll2Do.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
+				DEVELOPMENT_TEAM = 3LS84Z95V8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Roll2Do/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -445,7 +445,7 @@
 				CODE_SIGN_ENTITLEMENTS = Roll2Do/Roll2Do.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
+				DEVELOPMENT_TEAM = 3LS84Z95V8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Roll2Do/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -684,7 +684,7 @@
 				CODE_SIGN_ENTITLEMENTS = Roll2DoWidgets/Roll2DoWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
+				DEVELOPMENT_TEAM = 3LS84Z95V8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Roll2DoWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Roll2Do;
@@ -718,7 +718,7 @@
 				CODE_SIGN_ENTITLEMENTS = Roll2DoWidgets/Roll2DoWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = RG4956TMAM;
+				DEVELOPMENT_TEAM = 3LS84Z95V8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Roll2DoWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Roll2Do;
