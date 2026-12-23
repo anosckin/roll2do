@@ -10,7 +10,7 @@ struct TaskWidget: Widget {
             provider: TaskWidgetProvider()
         ) { entry in
             TaskWidgetView(content: entry.content)
-                .containerBackground(.background, for: .widget)
+                .containerBackground(for: .widget) { WidgetBackground() }
         }
         .configurationDisplayName("Task")
         .description("Roll for one of your tasks.")

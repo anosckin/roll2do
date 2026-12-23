@@ -8,7 +8,7 @@ struct RollWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RollWidget", provider: RollWidgetProvider()) { entry in
             RollWidgetView(entry: entry)
-                .containerBackground(.background, for: .widget)
+                .containerBackground(for: .widget) { WidgetBackground() }
                 .widgetURL(DeepLink.roll.url)
         }
         .configurationDisplayName("Roll")
