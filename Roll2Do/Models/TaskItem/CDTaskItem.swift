@@ -11,6 +11,7 @@ final class CDTaskItem: NSManagedObject {
     @NSManaged var dcDecreasePerMiss: Int32
     @NSManaged var minDC: Int32
     @NSManaged var usesAdvancedSettings: Bool
+    @NSManaged var reminders: Set<CDReminder>
 
     static func fetchRequest() -> NSFetchRequest<CDTaskItem> {
         NSFetchRequest<CDTaskItem>(entityName: "CDTaskItem")

@@ -9,6 +9,8 @@ struct TaskItem: Identifiable, Hashable, Sendable {
     var dcDecreasePerMiss: Int
     var minDC: Int
     var usesAdvancedSettings: Bool
+    /// Empty when the user hasn't opted in to any.
+    var reminders: [Reminder]
 
     init(
         id: UUID = UUID(),
@@ -18,7 +20,8 @@ struct TaskItem: Identifiable, Hashable, Sendable {
         currentDC: Int? = nil,
         dcDecreasePerMiss: Int,
         minDC: Int = 1,
-        usesAdvancedSettings: Bool = false
+        usesAdvancedSettings: Bool = false,
+        reminders: [Reminder] = []
     ) {
         self.id = id
         self.name = name
@@ -28,6 +31,7 @@ struct TaskItem: Identifiable, Hashable, Sendable {
         self.dcDecreasePerMiss = dcDecreasePerMiss
         self.minDC = minDC
         self.usesAdvancedSettings = usesAdvancedSettings
+        self.reminders = reminders
     }
 }
 
