@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HistoryView: View {
     @State private var viewModel = HistoryViewModel()
+    @State private var isConfirmingClear = false
 
     var body: some View {
         @Bindable var viewModel = viewModel
@@ -24,12 +25,36 @@ struct HistoryView: View {
         .navigationTitle("History")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
+            if viewModel.canClear {
+                ToolbarItem(placement: .topBarLeading) {
+                    clearButton
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 filterMenu
             }
         }
         .errorAlert($viewModel.alertError)
         .task { await viewModel.setup() }
+    }
+
+    private var clearButton: some View {
+        Button {
+            isConfirmingClear = true
+        } label: {
+            Image(systemName: "trash")
+        }
+        .accessibilityLabel("Clear History")
+        .confirmationDialog(
+            "Clear Your Roll History?",
+            isPresented: $isConfirmingClear,
+            titleVisibility: .visible
+        ) {
+            Button("Clear All Rolls", role: .destructive) { viewModel.clear() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes all your task rolls and free rolls, and can't be undone. Your tasks and their DCs stay the same.")
+        }
     }
 
     private var filterMenu: some View {

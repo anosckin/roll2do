@@ -45,6 +45,11 @@ final class HistoryViewModel {
     var filter: Filter = .all
     var alertError: UserFacingError?
 
+    var canClear: Bool {
+        guard case .loaded = viewState else { return false }
+        return !entries.isEmpty
+    }
+
     var uniqueTaskNames: [String] {
         Array(Set(entries.compactMap(\.taskName))).sorted()
     }
@@ -99,6 +104,21 @@ final class HistoryViewModel {
                     )
                     return
                 }
+            }
+        }
+    }
+
+    func clear() {
+        Task {
+            do {
+                try await repository.clear()
+                // A task filter would point at a task with no rolls left.
+                filter = .all
+            } catch {
+                alertError = UserFacingError(
+                    title: "Couldn't Clear Your History",
+                    message: "Your rolls are all still there. Try clearing them again."
+                )
             }
         }
     }
