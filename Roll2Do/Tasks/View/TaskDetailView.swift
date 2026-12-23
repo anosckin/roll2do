@@ -126,8 +126,6 @@ struct TaskDetailView: View {
         }
         .padding()
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func statsSection(_ task: TaskItem) -> some View {
@@ -145,8 +143,6 @@ struct TaskDetailView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func presetDisplay(_ preset: TaskPreset) -> some View {
