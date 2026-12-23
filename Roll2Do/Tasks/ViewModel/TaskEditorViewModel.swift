@@ -91,18 +91,23 @@ final class TaskEditorViewModel {
             )
             return
         }
-        _name = item.name
-        _initialDC = item.initialDC
-        _dcDropPerMiss = item.dcDecreasePerMiss
-        _minDC = item.minDC
-        _editorMode = item.usesAdvancedSettings ? .advanced : .simple
+
+        // Set through the properties, not their `_` storage: writing to the
+        // storage doesn't tell SwiftUI to redraw, so the form would stay blank.
+        // The preset goes first because selecting one overwrites the DC values,
+        // and `initialDC` before `minDC` because it caps it.
         if let preset = TaskPreset.matching(
             initialDC: item.initialDC,
             dcDrop: item.dcDecreasePerMiss,
             minDC: item.minDC
         ) {
-            _selectedPreset = preset
+            selectedPreset = preset
         }
+        name = item.name
+        initialDC = item.initialDC
+        dcDropPerMiss = item.dcDecreasePerMiss
+        minDC = item.minDC
+        editorMode = item.usesAdvancedSettings ? .advanced : .simple
     }
 
     func save() async -> Bool {
