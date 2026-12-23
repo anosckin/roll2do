@@ -7,9 +7,10 @@ struct TargetRingView: View {
     let dc: Int
     let color: Color
 
-    /// The number the arrow points at. It only goes up, so the arrow always
-    /// turns clockwise: 27 is 7 again, one turn later.
-    @State private var position: Int
+    /// The number the arrow points at. Until the first roll that is none of
+    /// them: 0.5 is straight up, between 20 and 1. It only goes up, so the arrow
+    /// always turns clockwise: 27 is 7 again, one turn later.
+    @State private var position: Double
 
     private let radius: CGFloat = 142
     private let lineWidth: CGFloat = 8
@@ -18,7 +19,7 @@ struct TargetRingView: View {
         self.diceVM = diceVM
         self.dc = dc
         self.color = color
-        _position = State(initialValue: diceVM.displayedNumber)
+        _position = State(initialValue: diceVM.landing.map { Double($0.number) } ?? 0.5)
     }
 
     var body: some View {
@@ -59,9 +60,10 @@ struct TargetRingView: View {
     /// over before the eye can follow, so those get a short sweep instead.
     private func spin(to landing: DiceViewModel.Landing) {
         let seconds = landing.duration / .seconds(1)
-        let turns = Int(seconds.rounded())
-        // 1 to 20 numbers ahead. Rolling the same number again is a full turn.
-        let distance = (landing.number - position % 20 + 19) % 20 + 1
+        let turns = seconds.rounded()
+        // Rolling the same number again is a full turn.
+        let ahead = (Double(landing.number) - position).truncatingRemainder(dividingBy: 20)
+        let distance = ahead > 0 ? ahead : ahead + 20
 
         withAnimation(.timingCurve(1 / 3, 2 / 3, 2 / 3, 1, duration: max(seconds, 0.35))) {
             position += turns * 20 + distance
@@ -76,12 +78,12 @@ private struct RingSegment: Shape {
     private static let gap = Angle.degrees(7)
 
     /// Measured clockwise from the top.
-    static func middle(of number: Int) -> Angle {
-        width * (Double(number) - 0.5)
+    static func middle(of number: Double) -> Angle {
+        width * (number - 0.5)
     }
 
     func path(in rect: CGRect) -> Path {
-        let middle = Self.middle(of: number) - .degrees(90)
+        let middle = Self.middle(of: Double(number)) - .degrees(90)
         let reach = (Self.width - Self.gap) / 2
 
         var path = Path()
