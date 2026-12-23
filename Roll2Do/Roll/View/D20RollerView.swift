@@ -28,7 +28,7 @@ struct D20RollerView: View {
             Text("Roll the Dice")
                 .font(.largeTitle.bold())
 
-            DiceView(viewModel: data.diceVM, config: .large)
+            DiceView(viewModel: data.diceVM, config: .freeRoll)
 
             RollDiceButton(
                 viewModel: data.diceVM,

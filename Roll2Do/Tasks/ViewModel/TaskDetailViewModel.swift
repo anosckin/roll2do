@@ -93,9 +93,8 @@ final class TaskDetailViewModel {
     func handleRollComplete(_ finalRoll: Int) {
         guard case var .loaded(data) = viewState else { return }
         let roll = rollService.resolve(roll: finalRoll, against: data.dcAtRoll, for: data.task)
-        data.lastRoll = finalRoll
         data.lastResult = roll.result
-        data.lastRollLoweredDC = roll.lowersDC
+        data.nextDC = roll.nextDC
         viewState = .loaded(data)
         record(roll)
     }
@@ -161,6 +160,10 @@ final class TaskDetailViewModel {
 
     private func updateTask(_ item: TaskItem) {
         guard case var .loaded(data) = viewState else { return }
+        if item.currentDC != data.task.currentDC, item.currentDC != data.nextDC {
+            // The difficulty was edited, so the last result names the wrong DC.
+            data.lastResult = .none
+        }
         data.task = item
         viewState = .loaded(data)
     }
@@ -179,7 +182,6 @@ struct TaskDetailData {
     let diceVM: DiceViewModel
     var task: TaskItem
     var lastResult: RollResult = .none
-    var lastRoll: Int = 0
-    var lastRollLoweredDC: Bool = false
     var dcAtRoll: Int = 0
+    var nextDC: Int = 0
 }

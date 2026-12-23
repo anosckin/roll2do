@@ -59,35 +59,40 @@ struct TaskDetailView: View {
     }
 
     private func loadedContent(_ data: TaskDetailData) -> some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                headerSection(data.task)
-                diceSection(data)
-                statsSection(data.task)
+        VStack(spacing: 0) {
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: 24) {
+                        Spacer()
+                        TaskDiceView(
+                            diceVM: data.diceVM,
+                            currentDC: data.task.currentDC,
+                            lastResult: data.lastResult,
+                            dcAtRoll: data.dcAtRoll,
+                            nextDC: data.nextDC
+                        )
+                        Spacer()
+                        if !data.task.reminders.isEmpty {
+                            reminderSummary(data.task.reminders)
+                        }
+                    }
+                    .padding(.horizontal)
+                    // Fills the screen, and scrolls only when it doesn't fit.
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
+
+            RollDiceButton(
+                viewModel: data.diceVM,
+                style: .fullWidth,
+                onStart: viewModel.handleRollStart,
+                onComplete: viewModel.handleRollComplete
+            )
             .padding()
         }
-    }
-
-    private func headerSection(_ task: TaskItem) -> some View {
-        VStack(spacing: 12) {
-            if let icon = task.icon {
-                Image(systemName: icon)
-                    .font(.system(size: 48))
-                    .foregroundStyle(.accent)
-            }
-
-            Text(task.name)
-                .font(.title)
-                .fontWeight(.bold)
-                .multilineTextAlignment(.center)
-
-            if !task.reminders.isEmpty {
-                reminderSummary(task.reminders)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
+        .navigationTitle(data.task.name)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder private func reminderSummary(_ reminders: [Reminder]) -> some View {
@@ -97,7 +102,7 @@ struct TaskDetailView: View {
                     Label(reminder.summary, systemImage: "bell")
                 }
             }
-            .font(.subheadline)
+            .font(.footnote)
             .foregroundStyle(.secondary)
         } else {
             Label("Reminders paused: notifications are off", systemImage: "bell.slash")
@@ -105,78 +110,6 @@ struct TaskDetailView: View {
                 .foregroundStyle(.orange)
             OpenNotificationSettingsButton()
                 .font(.subheadline)
-        }
-    }
-
-    private func diceSection(_ data: TaskDetailData) -> some View {
-        VStack(spacing: 16) {
-            Text("Roll to beat DC \(data.task.currentDC)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            TaskDiceView(
-                diceVM: data.diceVM,
-                lastResult: data.lastResult,
-                lastRoll: data.lastRoll,
-                lastRollLoweredDC: data.lastRollLoweredDC,
-                dcAtRoll: data.dcAtRoll,
-                onRollStart: viewModel.handleRollStart,
-                onRollComplete: viewModel.handleRollComplete
-            )
-        }
-        .padding()
-        .frame(maxWidth: .infinity)
-    }
-
-    private func statsSection(_ task: TaskItem) -> some View {
-        VStack(spacing: 16) {
-            if !task.usesAdvancedSettings,
-               let preset = TaskPreset.matching(
-                   initialDC: task.initialDC,
-                   dcDrop: task.dcDecreasePerMiss,
-                   minDC: task.minDC
-               )
-            {
-                presetDisplay(preset)
-            } else {
-                advancedStatsDisplay(task)
-            }
-        }
-        .padding()
-    }
-
-    private func presetDisplay(_ preset: TaskPreset) -> some View {
-        VStack(spacing: 8) {
-            Text(preset.title)
-                .font(.headline)
-            Text(preset.description)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    private func advancedStatsDisplay(_ task: TaskItem) -> some View {
-        VStack(spacing: 16) {
-            StatRow(label: "Current DC", value: "\(task.currentDC)")
-            StatRow(label: "Initial DC", value: "\(task.initialDC)")
-            StatRow(label: "DC Drop per Miss", value: "\(task.dcDecreasePerMiss)")
-            StatRow(label: "Minimum DC", value: "\(task.minDC)")
-        }
-    }
-}
-
-private struct StatRow: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        HStack {
-            Text(label)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .fontWeight(.semibold)
         }
     }
 }

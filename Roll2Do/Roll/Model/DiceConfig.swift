@@ -5,12 +5,12 @@ struct DiceConfig {
     var size: CGFloat
     var fontSize: CGFloat
 
-    static let `default` = DiceConfig(
+    static let task = DiceConfig(
         colors: [Color.accentColor, Color.accentColor.opacity(0.7)],
-        size: 140,
-        fontSize: 50
+        size: 220,
+        fontSize: 80
     )
-    static let large = DiceConfig(
+    static let freeRoll = DiceConfig(
         colors: [Color.accentColor, Color.accentColor.opacity(0.7)],
         size: 160,
         fontSize: 50

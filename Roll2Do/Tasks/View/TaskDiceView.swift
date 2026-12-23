@@ -1,82 +1,76 @@
 import SwiftUI
 
+/// The die, and under it what to roll or how the last roll went.
 struct TaskDiceView: View {
     let diceVM: DiceViewModel
+    let currentDC: Int
     let lastResult: RollResult
-    let lastRoll: Int
-    let lastRollLoweredDC: Bool
     let dcAtRoll: Int
-    let onRollStart: () -> Void
-    let onRollComplete: (Int) -> Void
+    let nextDC: Int
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 32) {
             DiceView(viewModel: diceVM, config: diceConfig)
-                .padding(.top, 8)
 
-            VStack(spacing: 4) {
-                if lastResult != .none {
-                    resultMessage
-                        .transition(.opacity)
-                }
+            VStack(spacing: 6) {
+                message
             }
-            .frame(minHeight: 80)
+            .multilineTextAlignment(.center)
+            // Keeps the die still when a result adds a second line.
+            .frame(minHeight: 72, alignment: .top)
             .animation(.easeInOut(duration: 0.2), value: lastResult)
-
-            Spacer(minLength: 8)
-
-            RollDiceButton(
-                viewModel: diceVM,
-                onStart: onRollStart,
-                onComplete: onRollComplete
-            )
-            .padding(.bottom, 8)
         }
-        .frame(minHeight: 280)
     }
 
     private var diceConfig: DiceConfig {
         switch lastResult {
         case .none:
-            .default
+            .task
         case .success:
-            .default.with(colors: [Color.green, Color.green.opacity(0.7)])
+            .task.with(colors: [Color.green, Color.green.opacity(0.7)])
         case .failure:
-            .default.with(colors: [Color.orange, Color.orange.opacity(0.7)])
+            .task.with(colors: [Color.orange, Color.orange.opacity(0.7)])
         }
     }
 
-    private var resultMessage: some View {
-        VStack(spacing: 4) {
-            switch lastResult {
-            case .success:
-                Text("Success!")
-                    .font(.title2.bold())
-                    .foregroundStyle(.green)
-                Text("You rolled \(lastRoll) vs DC \(dcAtRoll)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("Time to do the task!")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.green)
-            case .failure:
-                Text("Not this time")
-                    .font(.title2.bold())
-                    .foregroundStyle(.orange)
-                Text("You rolled \(lastRoll) vs DC \(dcAtRoll)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text(
-                    lastRollLoweredDC
-                        ? "DC decreased - easier next time!"
-                        : "DC stays at \(dcAtRoll) - better luck next time!"
-                )
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.orange)
-            case .none:
-                EmptyView()
-            }
+    @ViewBuilder private var message: some View {
+        switch lastResult {
+        case .none:
+            Text(target)
+                .font(.title.bold())
+                .opacity(diceVM.isRolling ? 0 : 1)
+        case .success:
+            Text("Success!")
+                .font(.title.bold())
+                .foregroundStyle(.green)
+            Text("Time to do it!")
+                .foregroundStyle(.secondary)
+        case .failure:
+            Text("Not this time")
+                .font(.title.bold())
+                .foregroundStyle(.orange)
+            Text(nextTarget)
+                .foregroundStyle(.secondary)
         }
-        .multilineTextAlignment(.center)
+    }
+
+    private var target: String {
+        switch currentDC {
+        case ...1: "You can't miss"
+        case 20...: "Roll a 20"
+        default: "Roll \(currentDC) or higher"
+        }
+    }
+
+    private var nextTarget: String {
+        if nextDC <= 1 {
+            "Next time you can't miss."
+        } else if nextDC < dcAtRoll {
+            "Next time you only need \(nextDC)."
+        } else if nextDC >= 20 {
+            "You still need a 20."
+        } else {
+            "You still need \(nextDC) or higher."
+        }
     }
 }

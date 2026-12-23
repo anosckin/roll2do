@@ -4,8 +4,8 @@ import Foundation
 struct TaskRoll: Sendable {
     let taskId: UUID
     let result: RollResult
-    /// False for a miss on a task that never gets easier, or is already at its minimum.
-    let lowersDC: Bool
+    /// The DC to beat next time.
+    let nextDC: Int
     let entry: RollHistoryEntry
 }
 
@@ -34,7 +34,7 @@ actor RollService: RollServiceProtocol {
         return TaskRoll(
             taskId: task.id,
             result: result,
-            lowersDC: nextDC(for: task, after: result) < task.currentDC,
+            nextDC: nextDC(for: task, after: result),
             entry: RollHistoryEntry(rollValue: roll, targetDC: dc, taskName: task.name)
         )
     }

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DiceView: View {
     var viewModel: DiceViewModel
-    var config: DiceConfig = .default
+    let config: DiceConfig
 
     var body: some View {
         ZStack {
