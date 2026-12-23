@@ -1,3 +1,4 @@
+import Roll2DoUI
 import SwiftUI
 
 struct D20RollerView: View {
@@ -28,7 +29,11 @@ struct D20RollerView: View {
             Text("Roll the Dice")
                 .font(.largeTitle.bold())
 
-            DiceView(viewModel: data.diceVM, config: .freeRoll)
+            DiceView(
+                number: data.diceVM.displayedNumber,
+                isRolling: data.diceVM.isRolling,
+                config: .freeRoll
+            )
 
             RollDiceButton(
                 viewModel: data.diceVM,

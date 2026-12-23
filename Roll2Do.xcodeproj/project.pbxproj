@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		4A72D5012F2E7C80007965BA /* Roll2DoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4A72D5022F2E7C80007965BA /* Roll2DoCore */; };
+		4A72D5032F2E7C80007965BA /* Roll2DoUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4A72D5042F2E7C80007965BA /* Roll2DoUI */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		4A72D4542F2E7C80007965BA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -65,6 +70,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4A72D5012F2E7C80007965BA /* Roll2DoCore in Frameworks */,
+				4A72D5032F2E7C80007965BA /* Roll2DoUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -125,6 +132,8 @@
 			);
 			name = Roll2Do;
 			packageProductDependencies = (
+				4A72D5022F2E7C80007965BA /* Roll2DoCore */,
+				4A72D5042F2E7C80007965BA /* Roll2DoUI */,
 			);
 			productName = Roll2Do;
 			productReference = 4A72D43D2F2E7C7E007965BA /* Roll2Do.app */;
@@ -208,6 +217,9 @@
 			);
 			mainGroup = 4A72D4342F2E7C7E007965BA;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4A72D5052F2E7C80007965BA /* XCLocalSwiftPackageReference "Roll2DoKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4A72D43E2F2E7C7E007965BA /* Products */;
 			projectDirPath = "";
@@ -595,6 +607,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4A72D5052F2E7C80007965BA /* XCLocalSwiftPackageReference "Roll2DoKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Roll2DoKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4A72D5022F2E7C80007965BA /* Roll2DoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Roll2DoCore;
+		};
+		4A72D5042F2E7C80007965BA /* Roll2DoUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Roll2DoUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4A72D4352F2E7C7E007965BA /* Project object */;
 }

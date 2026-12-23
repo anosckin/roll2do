@@ -1,3 +1,5 @@
+import Roll2DoCore
+import Roll2DoUI
 import SwiftUI
 
 /// The die in its ring, and under it what to roll or how the last roll went.
@@ -11,8 +13,12 @@ struct TaskDiceView: View {
     var body: some View {
         VStack(spacing: 32) {
             ZStack {
-                DiceView(viewModel: diceVM, config: .task.with(colors: [color, color.opacity(0.7)]))
-                TargetRingView(diceVM: diceVM, dc: ringDC, color: color)
+                DiceView(
+                    number: diceVM.displayedNumber,
+                    isRolling: diceVM.isRolling,
+                    config: .task.with(colors: [color, color.opacity(0.7)])
+                )
+                TargetRingView(landing: diceVM.landing, dc: ringDC, color: color)
             }
 
             VStack(spacing: 6) {

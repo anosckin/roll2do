@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Roll2DoCore
 
 @MainActor @Observable
 final class RollScreenViewModel {

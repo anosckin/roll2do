@@ -1,20 +1,12 @@
 import Foundation
 import Observation
+import Roll2DoCore
 
 @MainActor @Observable
 final class DiceViewModel {
-    /// Where a roll will stop, and when. Decided before the die moves, so the
-    /// arrow around it can slow down to the right number.
-    struct Landing: Equatable {
-        let id = UUID()
-        let number: Int
-        let duration: Duration
-    }
-
     private(set) var isRolling = false
     private(set) var displayedNumber = 20
-    private(set) var landing: Landing?
-    private(set) var scale: Double = 1.0
+    private(set) var landing: DiceLanding?
     private(set) var speedMultiplier: Double
 
     init(initialSpeed: Double = Settings.default.rollSpeedMultiplier) {
@@ -40,10 +32,9 @@ final class DiceViewModel {
         let finalDelay = Duration.milliseconds(100.0 * multiplier)
 
         let number = Int.random(in: 1 ... 20)
-        landing = Landing(number: number, duration: intervals.reduce(finalDelay, +))
+        landing = DiceLanding(number: number, duration: intervals.reduce(finalDelay, +))
 
         if multiplier > 0 {
-            scale = 1.15
             // Sleeps until set times, so small delays don't add up and the roll
             // takes as long as the landing says.
             var next = ContinuousClock.now
@@ -55,7 +46,6 @@ final class DiceViewModel {
             try? await Task.sleep(until: next + finalDelay)
         }
         displayedNumber = number
-        scale = 1.0
 
         return number
     }
