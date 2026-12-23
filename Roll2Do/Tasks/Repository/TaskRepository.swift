@@ -5,9 +5,8 @@ protocol TaskRepositoryProtocol: Sendable {
     func fetch(id: UUID) async throws -> TaskItem?
     func isNameTaken(_ name: String, excluding id: UUID?) async throws -> Bool
     func save(_ item: TaskItem) async throws
+    func save(_ item: TaskItem, recording entry: RollHistoryEntry) async throws
     func delete(id: UUID) async throws
-    func applyMiss(to id: UUID) async throws -> TaskItem?
-    func resetDC(for id: UUID) async throws -> TaskItem?
     func tasksStream() async -> AsyncThrowingStream<[TaskItem], Error>
     func taskStream(id: UUID) async -> AsyncThrowingStream<TaskItem, Error>
 }
@@ -42,22 +41,12 @@ struct TaskRepository: TaskRepositoryProtocol {
         try await local.upsert(item)
     }
 
+    func save(_ item: TaskItem, recording entry: RollHistoryEntry) async throws {
+        try await local.upsertTogether([item, entry])
+    }
+
     func delete(id: UUID) async throws {
         try await local.delete(TaskItem.self, id: id)
-    }
-
-    func applyMiss(to id: UUID) async throws -> TaskItem? {
-        guard var item = try await local.fetchOne(TaskItem.self, id: id) else { return nil }
-        item.currentDC = max(item.minDC, item.currentDC - item.dcDecreasePerMiss)
-        try await local.upsert(item)
-        return item
-    }
-
-    func resetDC(for id: UUID) async throws -> TaskItem? {
-        guard var item = try await local.fetchOne(TaskItem.self, id: id) else { return nil }
-        item.currentDC = item.initialDC
-        try await local.upsert(item)
-        return item
     }
 
     func tasksStream() async -> AsyncThrowingStream<[TaskItem], Error> {

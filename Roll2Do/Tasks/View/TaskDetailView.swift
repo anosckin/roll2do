@@ -10,6 +10,8 @@ struct TaskDetailView: View {
     }
 
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         Group {
             switch viewModel.viewState {
             case .idle, .loading:
@@ -42,6 +44,10 @@ struct TaskDetailView: View {
             if case let .loaded(data) = viewModel.viewState {
                 TaskEditorView(taskId: data.task.id)
             }
+        }
+        .errorAlert($viewModel.rollError) {
+            Button("Try Again") { viewModel.retryUnsavedRoll() }
+            Button("Discard Roll", role: .cancel) { viewModel.discardUnsavedRoll() }
         }
         .task { await viewModel.setup() }
     }

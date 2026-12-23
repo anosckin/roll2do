@@ -1,7 +1,8 @@
 import SwiftUI
 
-struct ErrorAlertModifier: ViewModifier {
+struct ErrorAlertModifier<Actions: View>: ViewModifier {
     @Binding var error: UserFacingError?
+    @ViewBuilder let actions: () -> Actions
 
     func body(content: Content) -> some View {
         content.alert(
@@ -14,7 +15,7 @@ struct ErrorAlertModifier: ViewModifier {
             ),
             presenting: error
         ) { _ in
-            Button("OK", role: .cancel) {}
+            actions()
         } message: { error in
             Text(error.message)
         }
@@ -24,6 +25,16 @@ struct ErrorAlertModifier: ViewModifier {
 extension View {
     /// For an action that failed while the screen itself is still usable.
     func errorAlert(_ error: Binding<UserFacingError?>) -> some View {
-        modifier(ErrorAlertModifier(error: error))
+        errorAlert(error) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    /// For a failure the user can do something about right away.
+    func errorAlert(
+        _ error: Binding<UserFacingError?>,
+        @ViewBuilder actions: @escaping () -> some View
+    ) -> some View {
+        modifier(ErrorAlertModifier(error: error, actions: actions))
     }
 }

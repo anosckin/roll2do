@@ -8,6 +8,8 @@ protocol LocalDataSourceProtocol: Actor {
     func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T?
     func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async throws -> [T]
     func upsert(_ value: some PersistableModel) async throws
+    /// All or nothing: every value is stored in one save, or none are.
+    func upsertTogether(_ values: [any PersistableModel]) async throws
     func delete(_: (some PersistableModel).Type, id: UUID) async throws
     func deleteAll(_: (some PersistableModel).Type) async throws
 
@@ -65,16 +67,17 @@ actor LocalDataSource: LocalDataSourceProtocol {
         }
     }
 
-    func upsert<T: PersistableModel>(_ value: T) async throws {
+    func upsert(_ value: some PersistableModel) async throws {
+        try await upsertTogether([value])
+    }
+
+    func upsertTogether(_ values: [any PersistableModel]) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             context.perform { [context] in
                 do {
-                    let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
-                    request.predicate = NSPredicate(format: "id == %@", value.id as CVarArg)
-                    request.fetchLimit = 1
-                    let existing = try context.fetch(request).first
-                    let cd = existing ?? T.CDEntity(context: context)
-                    T.apply(value, to: cd)
+                    for value in values {
+                        try Self.apply(value, in: context)
+                    }
                     try context.save()
                     continuation.resume()
                 } catch {
@@ -83,6 +86,15 @@ actor LocalDataSource: LocalDataSourceProtocol {
                 }
             }
         }
+    }
+
+    /// Updates the row with the value's id, or inserts it. Doesn't save.
+    private static func apply<T: PersistableModel>(_ value: T, in context: NSManagedObjectContext) throws {
+        let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
+        request.predicate = NSPredicate(format: "id == %@", value.id as CVarArg)
+        request.fetchLimit = 1
+        let existing = try context.fetch(request).first
+        T.apply(value, to: existing ?? T.CDEntity(context: context))
     }
 
     func delete<T: PersistableModel>(_: T.Type, id: UUID) async throws {

@@ -1,12 +1,6 @@
 import Foundation
 import Observation
 
-enum RollResult: Sendable, Equatable {
-    case none
-    case success
-    case failure
-}
-
 @MainActor @Observable
 final class TaskDetailViewModel {
     enum ViewState {
@@ -18,6 +12,7 @@ final class TaskDetailViewModel {
     }
 
     private(set) var viewState: ViewState = .idle
+    var rollError: UserFacingError?
 
     private static let taskError = UserFacingError(
         title: "Couldn't Open This Task",
@@ -30,8 +25,9 @@ final class TaskDetailViewModel {
 
     private let taskId: UUID
     private let taskRepository: TaskRepositoryProtocol
-    private let historyRepository: HistoryRepositoryProtocol
     private let settingsRepository: SettingsRepositoryProtocol
+    private let rollService: RollServiceProtocol
+    private var unsavedRoll: TaskRoll?
 
     private var taskWatcher: Task<Void, Never>?
     private var settingsWatcher: Task<Void, Never>?
@@ -39,13 +35,13 @@ final class TaskDetailViewModel {
     init(
         taskId: UUID,
         taskRepository: TaskRepositoryProtocol = TaskRepository(),
-        historyRepository: HistoryRepositoryProtocol = HistoryRepository(),
-        settingsRepository: SettingsRepositoryProtocol = SettingsRepository()
+        settingsRepository: SettingsRepositoryProtocol = SettingsRepository(),
+        rollService: RollServiceProtocol = DependencyContainer.shared.rolls
     ) {
         self.taskId = taskId
         self.taskRepository = taskRepository
-        self.historyRepository = historyRepository
         self.settingsRepository = settingsRepository
+        self.rollService = rollService
     }
 
     func setup() async {
@@ -88,30 +84,40 @@ final class TaskDetailViewModel {
 
     func handleRollComplete(_ finalRoll: Int) {
         guard case var .loaded(data) = viewState else { return }
+        let roll = rollService.resolve(roll: finalRoll, against: data.dcAtRoll, for: data.task)
         data.lastRoll = finalRoll
-        let dcAtRoll = data.dcAtRoll
-        let taskName = data.task.name
-
-        if finalRoll >= dcAtRoll {
-            data.lastResult = .success
-        } else {
-            data.lastResult = .failure
-        }
+        data.lastResult = roll.result
         viewState = .loaded(data)
+        record(roll)
+    }
 
-        Task { [taskRepository, historyRepository, taskId] in
-            let updated: TaskItem? = if finalRoll >= dcAtRoll {
-                try? await taskRepository.resetDC(for: taskId)
-            } else {
-                try? await taskRepository.applyMiss(to: taskId)
+    /// Saves the roll the user already made, so a good one isn't lost.
+    func retryUnsavedRoll() {
+        guard let roll = unsavedRoll else { return }
+        record(roll)
+    }
+
+    /// Clears the result too: it would claim a DC change that never happened.
+    func discardUnsavedRoll() {
+        unsavedRoll = nil
+        guard case var .loaded(data) = viewState else { return }
+        data.lastResult = .none
+        viewState = .loaded(data)
+    }
+
+    private func record(_ roll: TaskRoll) {
+        Task {
+            do {
+                try await rollService.record(roll)
+                unsavedRoll = nil
+            } catch {
+                unsavedRoll = roll
+                let name = roll.entry.taskName ?? "this task"
+                rollError = UserFacingError(
+                    title: "This Roll Didn't Save",
+                    message: "You rolled \(roll.entry.rollValue), but the DC and history for \(name) haven't changed."
+                )
             }
-            _ = updated
-            let entry = RollHistoryEntry(
-                rollValue: finalRoll,
-                targetDC: dcAtRoll,
-                taskName: taskName
-            )
-            try? await historyRepository.append(entry)
         }
     }
 

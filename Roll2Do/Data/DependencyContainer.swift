@@ -12,4 +12,10 @@ import Foundation
 /// block the UI. State flows back to VMs via AsyncStream.
 final class DependencyContainer: Sendable {
     static let shared = DependencyContainer()
+
+    let rolls: RollServiceProtocol
+
+    init(rolls: RollServiceProtocol = RollService()) {
+        self.rolls = rolls
+    }
 }
