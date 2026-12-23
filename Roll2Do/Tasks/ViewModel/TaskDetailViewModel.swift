@@ -87,6 +87,7 @@ final class TaskDetailViewModel {
         let roll = rollService.resolve(roll: finalRoll, against: data.dcAtRoll, for: data.task)
         data.lastRoll = finalRoll
         data.lastResult = roll.result
+        data.lastRollLoweredDC = roll.lowersDC
         viewState = .loaded(data)
         record(roll)
     }
@@ -171,5 +172,6 @@ struct TaskDetailData {
     var task: TaskItem
     var lastResult: RollResult = .none
     var lastRoll: Int = 0
+    var lastRollLoweredDC: Bool = false
     var dcAtRoll: Int = 0
 }

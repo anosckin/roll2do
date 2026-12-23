@@ -4,6 +4,8 @@ import Foundation
 struct TaskRoll: Sendable {
     let taskId: UUID
     let result: RollResult
+    /// False for a miss on a task that never gets easier, or is already at its minimum.
+    let lowersDC: Bool
     let entry: RollHistoryEntry
 }
 
@@ -28,9 +30,11 @@ actor RollService: RollServiceProtocol {
 
     /// Pure, so the result can be shown the moment the die lands.
     nonisolated func resolve(roll: Int, against dc: Int, for task: TaskItem) -> TaskRoll {
-        TaskRoll(
+        let result: RollResult = roll >= dc ? .success : .failure
+        return TaskRoll(
             taskId: task.id,
-            result: roll >= dc ? .success : .failure,
+            result: result,
+            lowersDC: nextDC(for: task, after: result) < task.currentDC,
             entry: RollHistoryEntry(rollValue: roll, targetDC: dc, taskName: task.name)
         )
     }
@@ -49,7 +53,7 @@ actor RollService: RollServiceProtocol {
     }
 
     /// Success resets the DC, a miss lowers it but never below the task's minimum.
-    private func nextDC(for task: TaskItem, after result: RollResult) -> Int {
+    private nonisolated func nextDC(for task: TaskItem, after result: RollResult) -> Int {
         switch result {
         case .none: task.currentDC
         case .success: task.initialDC

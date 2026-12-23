@@ -90,6 +90,7 @@ struct TaskDetailView: View {
                 diceVM: data.diceVM,
                 lastResult: data.lastResult,
                 lastRoll: data.lastRoll,
+                lastRollLoweredDC: data.lastRollLoweredDC,
                 dcAtRoll: data.dcAtRoll,
                 onRollStart: viewModel.handleRollStart,
                 onRollComplete: viewModel.handleRollComplete

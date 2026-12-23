@@ -4,6 +4,7 @@ struct TaskDiceView: View {
     let diceVM: DiceViewModel
     let lastResult: RollResult
     let lastRoll: Int
+    let lastRollLoweredDC: Bool
     let dcAtRoll: Int
     let onRollStart: () -> Void
     let onRollComplete: (Int) -> Void
@@ -65,7 +66,11 @@ struct TaskDiceView: View {
                 Text("You rolled \(lastRoll) vs DC \(dcAtRoll)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text("DC decreased - easier next time!")
+                Text(
+                    lastRollLoweredDC
+                        ? "DC decreased - easier next time!"
+                        : "DC stays at \(dcAtRoll) - better luck next time!"
+                )
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.orange)
             case .none:
