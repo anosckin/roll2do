@@ -29,4 +29,6 @@ enum QueryValue: Sendable {
     case string(String)
     case uuid(UUID)
     case bool(Bool)
+    /// The field was never set.
+    case missing
 }

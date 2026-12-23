@@ -1,0 +1,137 @@
+import AppIntents
+import Roll2DoCore
+import Roll2DoUI
+import SwiftUI
+import WidgetKit
+
+struct SmallTaskView: View {
+    let data: TaskWidgetData
+
+    var body: some View {
+        VStack(spacing: 6) {
+            RollableDie(data: data)
+            VStack(spacing: 0) {
+                Text(data.task.name)
+                    .font(.subheadline.bold())
+                StatusText(data: data)
+                    .font(.caption2)
+                    .frame(maxWidth: .infinity)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+    }
+}
+
+struct MediumTaskView: View {
+    let data: TaskWidgetData
+
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        HStack(spacing: 18) {
+            RollableDie(data: data)
+                .aspectRatio(1, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(data.task.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                StatusText(data: data)
+                    .font(.subheadline)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Button(intent: RollForTaskIntent(taskId: data.task.id)) {
+                    Text("Roll")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(renderingMode.fill(.appAccent))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6)
+        }
+    }
+}
+
+/// The die in its ring, as a button. It fills the space it gets.
+private struct RollableDie: View {
+    let data: TaskWidgetData
+
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        GeometryReader { space in
+            let diameter = min(space.size.width, space.size.height)
+            Button(intent: RollForTaskIntent(taskId: data.task.id)) {
+                ZStack {
+                    DiceView(
+                        number: data.lastRoll?.rollValue ?? 20,
+                        config: .widget(size: diameter * 0.62, color: renderingMode.fill(data.result.color)),
+                        settlesAfter: Self.spinTime
+                    )
+                    TargetRing(
+                        position: arrow,
+                        dc: data.lastRoll?.targetDC ?? data.task.currentDC,
+                        color: data.result.color,
+                        diameter: diameter,
+                        recolor: .easeInOut(duration: 0.3).delay(Self.spinTime)
+                    )
+                    .animation(.slowingDown(duration: Self.spinTime), value: arrow)
+                }
+                .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Roll for \(data.task.name)")
+        .accessibilityValue(data.lastRoll.map { "Rolled \($0.rollValue)" } ?? "")
+    }
+
+    /// iOS cuts widget animations off after two seconds.
+    static let spinTime = 1.0
+    private static let turnsPerRoll = 2
+
+    /// A widget keeps nothing between two drawings, so the turns so far are
+    /// worked out from the number of rolls. It only goes up, which keeps the
+    /// arrow turning clockwise.
+    private var arrow: Double {
+        let turns = Double(data.rollCount * Self.turnsPerRoll)
+        guard let lastRoll = data.lastRoll else {
+            return (turns + 1) * 20 + TargetRing.up
+        }
+        return turns * 20 + Double(lastRoll.rollValue)
+    }
+}
+
+private struct StatusText: View {
+    let data: TaskWidgetData
+
+    var body: some View {
+        Text(text)
+            .foregroundStyle(data.result == .none ? Color.secondary : data.result.color)
+            .contentTransition(.opacity)
+            // Any sooner would give the result away.
+            .animation(.easeInOut(duration: 0.3).delay(RollableDie.spinTime), value: text)
+    }
+
+    private var text: String {
+        switch data.result {
+        case .none: RollText.target(data.task.currentDC)
+        case .success: "Time to do it!"
+        case .failure: RollText.nextTarget(data.task.currentDC, after: data.lastRoll?.targetDC ?? data.task.currentDC)
+        }
+    }
+}
+
+private extension TaskWidgetData {
+    var result: RollResult {
+        switch lastRoll?.wasSuccess {
+        case true?: .success
+        case false?: .failure
+        case nil: .none
+        }
+    }
+}

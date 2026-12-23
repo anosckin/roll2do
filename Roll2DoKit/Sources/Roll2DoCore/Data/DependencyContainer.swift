@@ -15,12 +15,15 @@ public final class DependencyContainer: Sendable {
 
     public let rolls: RollServiceProtocol
     public let reminders: ReminderServiceProtocol
+    public let widgets: WidgetServiceProtocol
 
     public init(
         rolls: RollServiceProtocol = RollService(),
-        reminders: ReminderServiceProtocol = ReminderService()
+        reminders: ReminderServiceProtocol = ReminderService(),
+        widgets: WidgetServiceProtocol = WidgetService()
     ) {
         self.rolls = rolls
         self.reminders = reminders
+        self.widgets = widgets
     }
 }

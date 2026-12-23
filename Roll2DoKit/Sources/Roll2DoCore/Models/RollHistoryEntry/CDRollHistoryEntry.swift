@@ -7,6 +7,7 @@ final class CDRollHistoryEntry: NSManagedObject {
     @NSManaged var timestamp: Date
     @NSManaged var rollValue: Int32
     @NSManaged var targetDC: NSNumber?
+    @NSManaged var taskId: UUID?
     @NSManaged var taskName: String?
 
     static func fetchRequest() -> NSFetchRequest<CDRollHistoryEntry> {

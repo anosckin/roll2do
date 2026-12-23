@@ -6,7 +6,12 @@ protocol LocalDataSourceProtocol: Actor {
     // Reads throw when the store can't be read, so `nil` and `[]` only ever
     // mean "not there", never "we couldn't look".
     func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T?
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) async throws -> [T]
+    func fetchAll<T: PersistableModel>(
+        _: T.Type,
+        matching query: Query<T>,
+        sortedBy field: T.Field,
+        ascending: Bool
+    ) async throws -> [T]
     func upsert(_ value: some PersistableModel) async throws
     /// All or nothing: every value is stored in one save, or none are.
     func upsertTogether(_ values: [any PersistableModel]) async throws
@@ -34,6 +39,12 @@ protocol LocalDataSourceProtocol: Actor {
     func exists<T: PersistableModel>(_: T.Type, matching query: Query<T>) async throws -> Bool
 }
 
+extension LocalDataSourceProtocol {
+    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) async throws -> [T] {
+        try await fetchAll(T.self, matching: Query(), sortedBy: field, ascending: ascending)
+    }
+}
+
 actor LocalDataSource: LocalDataSourceProtocol {
     private let stack: CoreDataStack
     /// Accessed only via context.perform; the queue makes access safe.
@@ -42,6 +53,7 @@ actor LocalDataSource: LocalDataSourceProtocol {
     init(stack: CoreDataStack = .shared) {
         self.stack = stack
         context = stack.newBackgroundContext()
+        stack.mergeChangesFromOtherProcesses(into: context)
     }
 
     // MARK: - Generic persistence helpers
@@ -57,10 +69,16 @@ actor LocalDataSource: LocalDataSourceProtocol {
         }
     }
 
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) async throws -> [T] {
+    func fetchAll<T: PersistableModel>(
+        _: T.Type,
+        matching query: Query<T>,
+        sortedBy field: T.Field,
+        ascending: Bool
+    ) async throws -> [T] {
         try await withCheckedThrowingContinuation { continuation in
             context.perform { [context] in
                 let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
+                request.predicate = query.toNSPredicate()
                 request.sortDescriptors = [NSSortDescriptor(key: T.attributeName(for: field), ascending: ascending)]
                 continuation.resume(with: Result { try context.fetch(request).map(T.map) })
             }

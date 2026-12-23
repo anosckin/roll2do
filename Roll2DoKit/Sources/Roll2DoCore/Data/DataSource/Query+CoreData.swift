@@ -41,6 +41,7 @@ private extension QueryValue {
         case let .string(s): s
         case let .uuid(u): u as CVarArg
         case let .bool(b): NSNumber(value: b)
+        case .missing: NSNull()
         }
     }
 }

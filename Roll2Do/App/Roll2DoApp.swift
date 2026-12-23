@@ -50,7 +50,12 @@ struct MainTabView: View {
             .tag(MainTabViewModel.Tab.settings)
         }
         .task { await viewModel.keepRemindersInSync() }
+        .task { await viewModel.keepWidgetsInSync() }
         .task { await viewModel.followOpenedReminders() }
+        .onOpenURL { url in
+            guard let link = DeepLink(url: url) else { return }
+            viewModel.open(link)
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await viewModel.appBecameActive() }

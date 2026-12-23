@@ -35,7 +35,7 @@ public actor RollService: RollServiceProtocol {
             taskId: task.id,
             result: result,
             nextDC: nextDC(for: task, after: result),
-            entry: RollHistoryEntry(rollValue: roll, targetDC: dc, taskName: task.name)
+            entry: RollHistoryEntry(rollValue: roll, targetDC: dc, taskId: task.id, taskName: task.name)
         )
     }
 

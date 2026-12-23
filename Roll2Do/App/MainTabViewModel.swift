@@ -15,13 +15,22 @@ final class MainTabViewModel {
     let tasksRouter = Router()
 
     private let reminderService: ReminderServiceProtocol
+    private let widgetService: WidgetServiceProtocol
 
-    init(reminderService: ReminderServiceProtocol = DependencyContainer.shared.reminders) {
+    init(
+        reminderService: ReminderServiceProtocol = DependencyContainer.shared.reminders,
+        widgetService: WidgetServiceProtocol = DependencyContainer.shared.widgets
+    ) {
         self.reminderService = reminderService
+        self.widgetService = widgetService
     }
 
     func keepRemindersInSync() async {
         await reminderService.keepInSync()
+    }
+
+    func keepWidgetsInSync() async {
+        await widgetService.keepInSync()
     }
 
     /// The user may have just allowed notifications in Settings.
@@ -31,8 +40,17 @@ final class MainTabViewModel {
 
     func followOpenedReminders() async {
         for await taskId in reminderService.openedTaskIds {
+            open(.task(id: taskId))
+        }
+    }
+
+    func open(_ link: DeepLink) {
+        switch link {
+        case .roll:
+            selectedTab = .roll
+        case let .task(id):
             selectedTab = .tasks
-            tasksRouter.path = [.taskDetail(taskId: taskId)]
+            tasksRouter.path = [.taskDetail(taskId: id)]
         }
     }
 }

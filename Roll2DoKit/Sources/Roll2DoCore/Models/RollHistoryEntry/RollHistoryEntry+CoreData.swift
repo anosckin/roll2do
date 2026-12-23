@@ -6,6 +6,7 @@ extension RollHistoryEntry: PersistableModel {
 
     static func attributeName(for field: Field) -> String {
         switch field {
+        case .taskId: #keyPath(CDRollHistoryEntry.taskId)
         case .timestamp: #keyPath(CDRollHistoryEntry.timestamp)
         }
     }
@@ -16,6 +17,7 @@ extension RollHistoryEntry: PersistableModel {
             timestamp: cd.timestamp,
             rollValue: Int(cd.rollValue),
             targetDC: cd.targetDC.map { Int(truncating: $0) },
+            taskId: cd.taskId,
             taskName: cd.taskName
         )
     }
@@ -25,6 +27,7 @@ extension RollHistoryEntry: PersistableModel {
         cd.timestamp = entry.timestamp
         cd.rollValue = Int32(entry.rollValue)
         cd.targetDC = entry.targetDC.map { NSNumber(value: $0) }
+        cd.taskId = entry.taskId
         cd.taskName = entry.taskName
     }
 }

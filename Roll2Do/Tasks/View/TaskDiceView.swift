@@ -32,11 +32,7 @@ struct TaskDiceView: View {
     }
 
     private var color: Color {
-        switch lastResult {
-        case .none: .accentColor
-        case .success: .green
-        case .failure: .orange
-        }
+        lastResult.color
     }
 
     /// A result keeps the DC it was rolled against. With the new one, a miss
@@ -48,7 +44,7 @@ struct TaskDiceView: View {
     @ViewBuilder private var message: some View {
         switch lastResult {
         case .none:
-            Text(target)
+            Text(RollText.target(currentDC))
                 .font(.title.bold())
                 .opacity(diceVM.isRolling ? 0 : 1)
         case .success:
@@ -61,28 +57,8 @@ struct TaskDiceView: View {
             Text("Not this time")
                 .font(.title.bold())
                 .foregroundStyle(color)
-            Text(nextTarget)
+            Text(RollText.nextTarget(nextDC, after: dcAtRoll))
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    private var target: String {
-        switch currentDC {
-        case ...1: "You can't miss"
-        case 20...: "Roll a 20"
-        default: "Roll \(currentDC) or higher"
-        }
-    }
-
-    private var nextTarget: String {
-        if nextDC <= 1 {
-            "Next time you can't miss."
-        } else if nextDC < dcAtRoll {
-            "Next time you only need \(nextDC)."
-        } else if nextDC >= 20 {
-            "You still need a 20."
-        } else {
-            "You still need \(nextDC) or higher."
         }
     }
 }

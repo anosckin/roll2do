@@ -9,6 +9,9 @@
 /* Begin PBXBuildFile section */
 		4A72D5012F2E7C80007965BA /* Roll2DoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4A72D5022F2E7C80007965BA /* Roll2DoCore */; };
 		4A72D5032F2E7C80007965BA /* Roll2DoUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4A72D5042F2E7C80007965BA /* Roll2DoUI */; };
+		4A72D5192F2E7C80007965BA /* Roll2DoWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4A72D5112F2E7C80007965BA /* Roll2DoWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4A72D51F2F2E7C80007965BA /* Roll2DoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4A72D5212F2E7C80007965BA /* Roll2DoCore */; };
+		4A72D5202F2E7C80007965BA /* Roll2DoUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4A72D5222F2E7C80007965BA /* Roll2DoUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,12 +29,34 @@
 			remoteGlobalIDString = 4A72D43C2F2E7C7E007965BA;
 			remoteInfo = Roll2Do;
 		};
+		4A72D51B2F2E7C80007965BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4A72D4352F2E7C7E007965BA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4A72D5102F2E7C80007965BA;
+			remoteInfo = Roll2DoWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4A72D5182F2E7C80007965BA /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4A72D5192F2E7C80007965BA /* Roll2DoWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		4A72D43D2F2E7C7E007965BA /* Roll2Do.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Roll2Do.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A72D4532F2E7C80007965BA /* Roll2DoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Roll2DoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A72D45D2F2E7C80007965BA /* Roll2DoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Roll2DoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A72D5112F2E7C80007965BA /* Roll2DoWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Roll2DoWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -42,6 +67,20 @@
 			);
 			target = 4A72D43C2F2E7C7E007965BA /* Roll2Do */;
 		};
+		4A72D5132F2E7C80007965BA /* Exceptions for "Roll2DoWidgets" folder in "Roll2DoWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4A72D5102F2E7C80007965BA /* Roll2DoWidgets */;
+		};
+		4A72D5142F2E7C80007965BA /* Exceptions for "Roll2Do" folder in "Roll2DoWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+			);
+			target = 4A72D5102F2E7C80007965BA /* Roll2DoWidgets */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +88,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				4A72D4652F2E7C80007965BA /* Exceptions for "Roll2Do" folder in "Roll2Do" target */,
+				4A72D5142F2E7C80007965BA /* Exceptions for "Roll2Do" folder in "Roll2DoWidgets" target */,
 			);
 			path = Roll2Do;
 			sourceTree = "<group>";
@@ -61,6 +101,14 @@
 		4A72D4602F2E7C80007965BA /* Roll2DoUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Roll2DoUITests;
+			sourceTree = "<group>";
+		};
+		4A72D5122F2E7C80007965BA /* Roll2DoWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4A72D5132F2E7C80007965BA /* Exceptions for "Roll2DoWidgets" folder in "Roll2DoWidgets" target */,
+			);
+			path = Roll2DoWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -89,6 +137,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4A72D5162F2E7C80007965BA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A72D51F2F2E7C80007965BA /* Roll2DoCore in Frameworks */,
+				4A72D5202F2E7C80007965BA /* Roll2DoUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -96,6 +153,7 @@
 			isa = PBXGroup;
 			children = (
 				4A72D43F2F2E7C7E007965BA /* Roll2Do */,
+				4A72D5122F2E7C80007965BA /* Roll2DoWidgets */,
 				4A72D4562F2E7C80007965BA /* Roll2DoTests */,
 				4A72D4602F2E7C80007965BA /* Roll2DoUITests */,
 				4A72D43E2F2E7C7E007965BA /* Products */,
@@ -106,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				4A72D43D2F2E7C7E007965BA /* Roll2Do.app */,
+				4A72D5112F2E7C80007965BA /* Roll2DoWidgets.appex */,
 				4A72D4532F2E7C80007965BA /* Roll2DoTests.xctest */,
 				4A72D45D2F2E7C80007965BA /* Roll2DoUITests.xctest */,
 			);
@@ -122,10 +181,12 @@
 				4A72D4392F2E7C7E007965BA /* Sources */,
 				4A72D43A2F2E7C7E007965BA /* Frameworks */,
 				4A72D43B2F2E7C7E007965BA /* Resources */,
+				4A72D5182F2E7C80007965BA /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4A72D51A2F2E7C80007965BA /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4A72D43F2F2E7C7E007965BA /* Roll2Do */,
@@ -185,6 +246,30 @@
 			productReference = 4A72D45D2F2E7C80007965BA /* Roll2DoUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		4A72D5102F2E7C80007965BA /* Roll2DoWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4A72D51C2F2E7C80007965BA /* Build configuration list for PBXNativeTarget "Roll2DoWidgets" */;
+			buildPhases = (
+				4A72D5152F2E7C80007965BA /* Sources */,
+				4A72D5162F2E7C80007965BA /* Frameworks */,
+				4A72D5172F2E7C80007965BA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4A72D5122F2E7C80007965BA /* Roll2DoWidgets */,
+			);
+			name = Roll2DoWidgets;
+			packageProductDependencies = (
+				4A72D5212F2E7C80007965BA /* Roll2DoCore */,
+				4A72D5222F2E7C80007965BA /* Roll2DoUI */,
+			);
+			productName = Roll2DoWidgets;
+			productReference = 4A72D5112F2E7C80007965BA /* Roll2DoWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -206,6 +291,9 @@
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = 4A72D43C2F2E7C7E007965BA;
 					};
+					4A72D5102F2E7C80007965BA = {
+						CreatedOnToolsVersion = 27.3;
+					};
 				};
 			};
 			buildConfigurationList = 4A72D4382F2E7C7E007965BA /* Build configuration list for PBXProject "Roll2Do" */;
@@ -226,6 +314,7 @@
 			projectRoot = "";
 			targets = (
 				4A72D43C2F2E7C7E007965BA /* Roll2Do */,
+				4A72D5102F2E7C80007965BA /* Roll2DoWidgets */,
 				4A72D4522F2E7C80007965BA /* Roll2DoTests */,
 				4A72D45C2F2E7C80007965BA /* Roll2DoUITests */,
 			);
@@ -248,6 +337,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4A72D45B2F2E7C80007965BA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A72D5172F2E7C80007965BA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -278,6 +374,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4A72D5152F2E7C80007965BA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -291,6 +394,11 @@
 			target = 4A72D43C2F2E7C7E007965BA /* Roll2Do */;
 			targetProxy = 4A72D45E2F2E7C80007965BA /* PBXContainerItemProxy */;
 		};
+		4A72D51A2F2E7C80007965BA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4A72D5102F2E7C80007965BA /* Roll2DoWidgets */;
+			targetProxy = 4A72D51B2F2E7C80007965BA /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -299,6 +407,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Roll2Do/Roll2Do.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = RG4956TMAM;
@@ -333,6 +442,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Roll2Do/Roll2Do.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = RG4956TMAM;
@@ -567,6 +677,74 @@
 			};
 			name = Release;
 		};
+		4A72D51D2F2E7C80007965BA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Roll2DoWidgets/Roll2DoWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RG4956TMAM;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Roll2DoWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Roll2Do;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nikasalia.Roll2Do.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4A72D51E2F2E7C80007965BA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Roll2DoWidgets/Roll2DoWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RG4956TMAM;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Roll2DoWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Roll2Do;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nikasalia.Roll2Do.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -606,6 +784,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		4A72D51C2F2E7C80007965BA /* Build configuration list for PBXNativeTarget "Roll2DoWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A72D51D2F2E7C80007965BA /* Debug */,
+				4A72D51E2F2E7C80007965BA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -621,6 +808,14 @@
 			productName = Roll2DoCore;
 		};
 		4A72D5042F2E7C80007965BA /* Roll2DoUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Roll2DoUI;
+		};
+		4A72D5212F2E7C80007965BA /* Roll2DoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Roll2DoCore;
+		};
+		4A72D5222F2E7C80007965BA /* Roll2DoUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Roll2DoUI;
 		};

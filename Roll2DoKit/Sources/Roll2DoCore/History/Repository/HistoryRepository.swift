@@ -2,6 +2,8 @@ import Foundation
 
 public protocol HistoryRepositoryProtocol: Sendable {
     func fetchAll() async throws -> [RollHistoryEntry]
+    /// Newest first. `nil` gives the plain rolls, the ones without a task.
+    func fetchRolls(for taskId: UUID?) async throws -> [RollHistoryEntry]
     func append(_ entry: RollHistoryEntry) async throws
     func delete(id: UUID) async throws
     func clear() async throws
@@ -19,6 +21,15 @@ public struct HistoryRepository: HistoryRepositoryProtocol {
 
     public func fetchAll() async throws -> [RollHistoryEntry] {
         try await local.fetchAll(RollHistoryEntry.self, sortedBy: .timestamp, ascending: false)
+    }
+
+    public func fetchRolls(for taskId: UUID?) async throws -> [RollHistoryEntry] {
+        try await local.fetchAll(
+            RollHistoryEntry.self,
+            matching: Query([.equal(field: .taskId, value: taskId.map(QueryValue.uuid) ?? .missing)]),
+            sortedBy: .timestamp,
+            ascending: false
+        )
     }
 
     public func append(_ entry: RollHistoryEntry) async throws {
