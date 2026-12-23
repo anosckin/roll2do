@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TaskEditorView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: TaskEditorViewModel
 
     init(taskId: UUID?) {
@@ -80,7 +81,53 @@ struct TaskEditorView: View {
             } else {
                 advancedSettings
             }
+
+            reminderSettings
         }
+        .errorAlert($viewModel.reminderError) {
+            OpenNotificationSettingsButton()
+            Button("Not Now", role: .cancel) {}
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Back from Settings, maybe with notifications turned on.
+            guard phase == .active else { return }
+            Task { await viewModel.refreshNotificationsAllowed() }
+        }
+    }
+
+    private var reminderSettings: some View {
+        @Bindable var viewModel = viewModel
+        return Section {
+            ForEach($viewModel.reminders) { $reminder in
+                ReminderRow(reminder: $reminder) {
+                    viewModel.removeReminder(id: reminder.id)
+                }
+            }
+            Button {
+                Task { await viewModel.addReminder() }
+            } label: {
+                Label("Add Reminder", systemImage: "plus")
+            }
+            if areRemindersBlocked {
+                OpenNotificationSettingsButton()
+            }
+        } header: {
+            Text("Reminders")
+        } footer: {
+            if viewModel.isMissingReminderDays {
+                Text("Every reminder needs at least one day.")
+                    .foregroundStyle(.red)
+            } else if areRemindersBlocked {
+                Text("These won't arrive until you allow notifications for Roll2Do in Settings.")
+                    .foregroundStyle(.red)
+            } else {
+                Text("Add as many as you like, each with its own time and days.")
+            }
+        }
+    }
+
+    private var areRemindersBlocked: Bool {
+        !viewModel.reminders.isEmpty && !viewModel.areNotificationsAllowed
     }
 
     private var simpleSettings: some View {

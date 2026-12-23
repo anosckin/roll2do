@@ -14,8 +14,13 @@ final class DependencyContainer: Sendable {
     static let shared = DependencyContainer()
 
     let rolls: RollServiceProtocol
+    let reminders: ReminderServiceProtocol
 
-    init(rolls: RollServiceProtocol = RollService()) {
+    init(
+        rolls: RollServiceProtocol = RollService(),
+        reminders: ReminderServiceProtocol = ReminderService()
+    ) {
         self.rolls = rolls
+        self.reminders = reminders
     }
 }

@@ -41,6 +41,10 @@ final class TaskEditorViewModel {
     var dcDropPerMiss: Int = 2
     var minDC: Int = 1
 
+    var reminders: [Reminder] = []
+    private(set) var areNotificationsAllowed = true
+    var reminderError: UserFacingError?
+
     private(set) var isNameDuplicate: Bool = false
     private(set) var saveState: SaveState = .idle
     private(set) var loadError: UserFacingError?
@@ -51,8 +55,11 @@ final class TaskEditorViewModel {
         }
     }
 
-    let taskId: UUID?
+    /// `nil` while the task is new. Set once it's stored, so saving again after
+    /// a failed reminder updates it instead of adding a second one.
+    private(set) var taskId: UUID?
     private let repository: TaskRepositoryProtocol
+    private let reminderService: ReminderServiceProtocol
     private var duplicateCheckTask: Task<Void, Never>?
 
     var trimmedName: String {
@@ -60,7 +67,11 @@ final class TaskEditorViewModel {
     }
 
     var isFormValid: Bool {
-        loadError == nil && !trimmedName.isEmpty && !isNameDuplicate
+        loadError == nil && !trimmedName.isEmpty && !isNameDuplicate && !isMissingReminderDays
+    }
+
+    var isMissingReminderDays: Bool {
+        reminders.contains { $0.weekdays.isEmpty }
     }
 
     var editorTitle: String {
@@ -69,10 +80,12 @@ final class TaskEditorViewModel {
 
     init(
         taskId: UUID? = nil,
-        repository: TaskRepositoryProtocol = TaskRepository()
+        repository: TaskRepositoryProtocol = TaskRepository(),
+        reminderService: ReminderServiceProtocol = DependencyContainer.shared.reminders
     ) {
         self.taskId = taskId
         self.repository = repository
+        self.reminderService = reminderService
     }
 
     func setup() async {
@@ -108,6 +121,44 @@ final class TaskEditorViewModel {
         dcDropPerMiss = item.dcDecreasePerMiss
         minDC = item.minDC
         editorMode = item.usesAdvancedSettings ? .advanced : .simple
+        reminders = item.reminders
+        await refreshNotificationsAllowed()
+    }
+
+    /// Asks for permission first: a reminder that can't arrive isn't worth adding.
+    func addReminder() async {
+        do {
+            areNotificationsAllowed = try await reminderService.requestPermission()
+            if areNotificationsAllowed {
+                reminders.append(nextReminder)
+            } else {
+                reminderError = UserFacingError(
+                    title: "Notifications Are Off",
+                    message: "Roll2Do can't remind you until you allow notifications in Settings."
+                )
+            }
+        } catch {
+            reminderError = UserFacingError(
+                title: "Couldn't Add the Reminder",
+                message: "Roll2Do couldn't ask to send you notifications. You can allow them in Settings instead."
+            )
+        }
+    }
+
+    func removeReminder(id: UUID) {
+        reminders.removeAll { $0.id == id }
+    }
+
+    /// Starts on the days that don't have one yet, so giving each day its own
+    /// time is quick. Once every day is covered, it's a second one for each.
+    private var nextReminder: Reminder {
+        let covered = reminders.reduce(into: Set<Weekday>()) { $0.formUnion($1.weekdays) }
+        let free = Set(Weekday.allCases).subtracting(covered)
+        return free.isEmpty ? Reminder(hour: 18) : Reminder(hour: 9, weekdays: free)
+    }
+
+    func refreshNotificationsAllowed() async {
+        areNotificationsAllowed = await reminderService.isAllowed()
     }
 
     func save() async -> Bool {
@@ -131,6 +182,24 @@ final class TaskEditorViewModel {
             return false
         }
 
+        if !reminders.isEmpty {
+            do {
+                guard try await reminderService.hasRoom(for: reminders, on: taskId) else {
+                    saveState = .error(UserFacingError(
+                        title: "That's Too Many Reminders",
+                        message: "You can have 64 across all your tasks, and each day you pick counts as one. Remove a reminder or some days, or pick all seven days, which counts as just one."
+                    ))
+                    return false
+                }
+            } catch {
+                saveState = .error(UserFacingError(
+                    title: "Couldn't Check Your Reminders",
+                    message: "Roll2Do couldn't tell if there's room for these reminders, so \(finalName) wasn't saved. Try saving again."
+                ))
+                return false
+            }
+        }
+
         saveState = .saving
 
         let usesAdvanced = editorMode == .advanced
@@ -152,7 +221,7 @@ final class TaskEditorViewModel {
         let item: TaskItem
         if let existing {
             let nextInitial = usesAdvanced ? effectiveInitial : selectedPreset.initialDC
-            // A new name shouldn't undo the misses so far.
+            // A new name or reminder shouldn't undo the misses so far.
             let isSameDifficulty = existing.initialDC == nextInitial
                 && existing.dcDecreasePerMiss == effectiveDrop
                 && existing.minDC == effectiveMin
@@ -164,7 +233,8 @@ final class TaskEditorViewModel {
                 currentDC: isSameDifficulty ? existing.currentDC : nextInitial,
                 dcDecreasePerMiss: effectiveDrop,
                 minDC: effectiveMin,
-                usesAdvancedSettings: usesAdvanced
+                usesAdvancedSettings: usesAdvanced,
+                reminders: reminders
             )
         } else {
             let nextInitial = usesAdvanced ? effectiveInitial : selectedPreset.initialDC
@@ -175,14 +245,14 @@ final class TaskEditorViewModel {
                 currentDC: nextInitial,
                 dcDecreasePerMiss: effectiveDrop,
                 minDC: effectiveMin,
-                usesAdvancedSettings: usesAdvanced
+                usesAdvancedSettings: usesAdvanced,
+                reminders: reminders
             )
         }
 
         do {
             try await repository.save(item)
-            saveState = .saved
-            return true
+            taskId = item.id
         } catch {
             if let existing {
                 saveState = .error(UserFacingError(
@@ -197,6 +267,20 @@ final class TaskEditorViewModel {
             }
             return false
         }
+
+        if !reminders.isEmpty {
+            do {
+                try await reminderService.sync()
+            } catch {
+                saveState = .error(UserFacingError(
+                    title: "Couldn't Set Your Reminders",
+                    message: "\(finalName) is saved, but it won't remind you yet. Try saving again."
+                ))
+                return false
+            }
+        }
+        saveState = .saved
+        return true
     }
 
     private func applyPreset(_ preset: TaskPreset) {

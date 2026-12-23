@@ -13,6 +13,7 @@ final class TaskDetailViewModel {
 
     private(set) var viewState: ViewState = .idle
     var rollError: UserFacingError?
+    private(set) var areNotificationsAllowed = true
 
     private static let taskError = UserFacingError(
         title: "Couldn't Open This Task",
@@ -27,6 +28,7 @@ final class TaskDetailViewModel {
     private let taskRepository: TaskRepositoryProtocol
     private let settingsRepository: SettingsRepositoryProtocol
     private let rollService: RollServiceProtocol
+    private let reminderService: ReminderServiceProtocol
     private var unsavedRoll: TaskRoll?
 
     private var taskWatcher: Task<Void, Never>?
@@ -36,12 +38,14 @@ final class TaskDetailViewModel {
         taskId: UUID,
         taskRepository: TaskRepositoryProtocol = TaskRepository(),
         settingsRepository: SettingsRepositoryProtocol = SettingsRepository(),
-        rollService: RollServiceProtocol = DependencyContainer.shared.rolls
+        rollService: RollServiceProtocol = DependencyContainer.shared.rolls,
+        reminderService: ReminderServiceProtocol = DependencyContainer.shared.reminders
     ) {
         self.taskId = taskId
         self.taskRepository = taskRepository
         self.settingsRepository = settingsRepository
         self.rollService = rollService
+        self.reminderService = reminderService
     }
 
     func setup() async {
@@ -73,6 +77,10 @@ final class TaskDetailViewModel {
         viewState = .loaded(data)
         startWatchingTask()
         startWatchingSettings(diceVM: diceVM)
+    }
+
+    func refreshNotificationsAllowed() async {
+        areNotificationsAllowed = await reminderService.isAllowed()
     }
 
     func handleRollStart() {

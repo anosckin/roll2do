@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TaskDetailView: View {
     @Environment(Router.self) private var router
+    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: TaskDetailViewModel
     @State private var isPresentingEditor = false
 
@@ -50,6 +51,11 @@ struct TaskDetailView: View {
             Button("Discard Roll", role: .cancel) { viewModel.discardUnsavedRoll() }
         }
         .task { await viewModel.setup() }
+        .task(id: scenePhase) {
+            // Notifications can be turned off in Settings while the app is open.
+            guard scenePhase == .active else { return }
+            await viewModel.refreshNotificationsAllowed()
+        }
     }
 
     private func loadedContent(_ data: TaskDetailData) -> some View {
@@ -75,9 +81,31 @@ struct TaskDetailView: View {
                 .font(.title)
                 .fontWeight(.bold)
                 .multilineTextAlignment(.center)
+
+            if !task.reminders.isEmpty {
+                reminderSummary(task.reminders)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
+    }
+
+    @ViewBuilder private func reminderSummary(_ reminders: [Reminder]) -> some View {
+        if viewModel.areNotificationsAllowed {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(reminders) { reminder in
+                    Label(reminder.summary, systemImage: "bell")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        } else {
+            Label("Reminders paused: notifications are off", systemImage: "bell.slash")
+                .font(.subheadline)
+                .foregroundStyle(.orange)
+            OpenNotificationSettingsButton()
+                .font(.subheadline)
+        }
     }
 
     private func diceSection(_ data: TaskDetailData) -> some View {
