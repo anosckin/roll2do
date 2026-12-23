@@ -14,6 +14,7 @@ struct TargetRingView: View {
 
     private let radius: CGFloat = 142
     private let lineWidth: CGFloat = 8
+    private let turnsPerSecond: Double = 2
 
     init(diceVM: DiceViewModel, dc: Int, color: Color) {
         self.diceVM = diceVM
@@ -56,11 +57,11 @@ struct TargetRingView: View {
             .rotationEffect(RingSegment.middle(of: position))
     }
 
-    /// About one turn a second, slowing down all the way. The fastest rolls are
-    /// over before the eye can follow, so those get a short sweep instead.
+    /// Starts fast and slows down all the way. The fastest rolls are over before
+    /// the eye can follow, so those get a short sweep instead.
     private func spin(to landing: DiceViewModel.Landing) {
         let seconds = landing.duration / .seconds(1)
-        let turns = seconds.rounded()
+        let turns = (seconds * turnsPerSecond).rounded()
         // Rolling the same number again is a full turn.
         let ahead = (Double(landing.number) - position).truncatingRemainder(dividingBy: 20)
         let distance = ahead > 0 ? ahead : ahead + 20
