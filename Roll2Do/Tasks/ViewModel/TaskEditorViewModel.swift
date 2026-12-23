@@ -151,12 +151,17 @@ final class TaskEditorViewModel {
 
         let item: TaskItem
         if let existing {
+            let nextInitial = usesAdvanced ? effectiveInitial : selectedPreset.initialDC
+            // A new name shouldn't undo the misses so far.
+            let isSameDifficulty = existing.initialDC == nextInitial
+                && existing.dcDecreasePerMiss == effectiveDrop
+                && existing.minDC == effectiveMin
             item = TaskItem(
                 id: existing.id,
                 name: finalName,
                 icon: existing.icon,
-                initialDC: usesAdvanced ? effectiveInitial : selectedPreset.initialDC,
-                currentDC: usesAdvanced ? effectiveInitial : selectedPreset.initialDC,
+                initialDC: nextInitial,
+                currentDC: isSameDifficulty ? existing.currentDC : nextInitial,
                 dcDecreasePerMiss: effectiveDrop,
                 minDC: effectiveMin,
                 usesAdvancedSettings: usesAdvanced
