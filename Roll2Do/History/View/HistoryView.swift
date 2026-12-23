@@ -13,11 +13,7 @@ struct HistoryView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .loaded:
-                if viewModel.filteredEntries.isEmpty {
-                    emptyState
-                } else {
-                    historyList
-                }
+                loadedContent
             case let .error(error):
                 ErrorStateView(error: error)
             }
@@ -102,6 +98,18 @@ struct HistoryView: View {
         }
         .accessibilityLabel("Filter history")
         .accessibilityValue(viewModel.filter.title)
+    }
+
+    private var loadedContent: some View {
+        // A real container, or swapping the list for the empty state won't animate.
+        ZStack {
+            if viewModel.filteredEntries.isEmpty {
+                emptyState
+            } else {
+                historyList
+            }
+        }
+        .animation(.default, value: viewModel.filteredEntries)
     }
 
     private var emptyState: some View {
