@@ -170,7 +170,6 @@ private struct HistoryRow: View {
                 }
             }
         }
-        .padding(.vertical, 4)
     }
 
     private var rollColor: Color {

@@ -20,6 +20,5 @@ struct ReminderRow: View {
             }
             WeekdayPicker(selection: $reminder.weekdays)
         }
-        .padding(.vertical, 4)
     }
 }

@@ -36,7 +36,6 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 4)
             } header: {
                 Text("Animation")
             } footer: {
