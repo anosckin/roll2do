@@ -5,12 +5,11 @@ import Foundation
 /// cross-screen state (auth), business logic not tied to UI (payments),
 /// long-running operations that outlive screens (uploads), or coordination
 /// between multiple repositories (checkout).
+///
+/// Services are actors (not @MainActor) so work runs off the main thread.
+/// ViewModels are @MainActor because they drive UI; services are not, because
+/// they may do heavier work (validation, network, encryption) that shouldn't
+/// block the UI. State flows back to VMs via AsyncStream.
 final class DependencyContainer: Sendable {
     static let shared = DependencyContainer()
-
-    let auth: AuthManagerProtocol
-
-    init(auth: AuthManagerProtocol = AuthManager()) {
-        self.auth = auth
-    }
 }

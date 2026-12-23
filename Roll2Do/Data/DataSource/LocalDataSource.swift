@@ -5,12 +5,13 @@ protocol LocalDataSourceProtocol: Actor {
     // Generic persistence (collections)
     func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async -> T?
     func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async -> [T]
-    func fetchFirst<T: PersistableModel>(_: T.Type) async -> T?
     func upsert(_ value: some PersistableModel) async throws
     func delete(_: (some PersistableModel).Type, id: UUID) async throws
     func deleteAll(_: (some PersistableModel).Type) async throws
 
-    // Generic observation (FRC-backed)
+    // Generic observation (FRC-backed).
+    // AsyncStream is used over Combine to keep a single concurrency paradigm
+    // (async/await + actors) throughout the codebase, with no framework dependency.
     func observeAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) -> AsyncStream<[T]>
     func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncStream<T>
 
@@ -59,17 +60,6 @@ actor LocalDataSource: LocalDataSourceProtocol {
                 request.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
                 let cdItems = (try? context.fetch(request)) ?? []
                 continuation.resume(returning: cdItems.map(T.map))
-            }
-        }
-    }
-
-    func fetchFirst<T: PersistableModel>(_: T.Type) async -> T? {
-        await withCheckedContinuation { continuation in
-            context.perform { [context] in
-                let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
-                request.fetchLimit = 1
-                let cd = (try? context.fetch(request))?.first
-                continuation.resume(returning: cd.map(T.map))
             }
         }
     }

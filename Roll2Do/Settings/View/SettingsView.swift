@@ -2,23 +2,9 @@ import SwiftUI
 
 struct SettingsView: View {
     @State private var viewModel = SettingsViewModel()
-    @State private var signedInEmail: String?
 
     var body: some View {
         Form {
-            if let email = signedInEmail {
-                Section {
-                    HStack {
-                        Text("Signed in as")
-                        Spacer()
-                        Text(email)
-                            .foregroundStyle(.secondary)
-                    }
-                } header: {
-                    Text("Account")
-                }
-            }
-
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
@@ -68,24 +54,9 @@ struct SettingsView: View {
                     }
                 }
             }
-
-            Section {
-                Button(role: .destructive) {
-                    Task { await DependencyContainer.shared.auth.signOut() }
-                } label: {
-                    HStack {
-                        Spacer()
-                        Text("Sign Out")
-                        Spacer()
-                    }
-                }
-            }
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await viewModel.setup()
-            signedInEmail = await DependencyContainer.shared.auth.currentUser()?.email
-        }
+        .task { await viewModel.setup() }
     }
 }

@@ -4,26 +4,8 @@ import SwiftUI
 struct Roll2DoApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
+            MainTabView()
         }
-    }
-}
-
-struct RootView: View {
-    @State private var viewModel = AppViewModel()
-
-    var body: some View {
-        Group {
-            switch viewModel.viewState {
-            case .loading:
-                ProgressView()
-            case .signedOut:
-                SignInView()
-            case .signedIn:
-                MainTabView()
-            }
-        }
-        .task { await viewModel.start() }
     }
 }
 
