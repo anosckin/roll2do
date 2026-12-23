@@ -12,4 +12,11 @@ Every task has a number to beat. Roll high enough and you do it. Miss and you're
 
 You pick how often a task should come up, and you can set reminders to roll.
 
+You can also roll from your Home Screen. One widget is just a die, the other is for a task.
+
+<p align="center">
+  <img src="docs/widgets-before.png" alt="The widgets before rolling: Laundry, roll 12 or higher" width="32%" />
+  <img src="docs/widgets-after.png" alt="The widgets after rolling: Laundry got a 16, time to do it" width="32%" />
+</p>
+
 It's overengineered on purpose. I use it to practice building things the way I would in a much bigger app.
