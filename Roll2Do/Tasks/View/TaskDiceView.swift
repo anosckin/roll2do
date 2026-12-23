@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The die, and under it what to roll or how the last roll went.
+/// The die in its ring, and under it what to roll or how the last roll went.
 struct TaskDiceView: View {
     let diceVM: DiceViewModel
     let currentDC: Int
@@ -10,7 +10,10 @@ struct TaskDiceView: View {
 
     var body: some View {
         VStack(spacing: 32) {
-            DiceView(viewModel: diceVM, config: diceConfig)
+            ZStack {
+                TargetRingView(dc: ringDC, roll: rolledNumber, color: color)
+                DiceView(viewModel: diceVM, config: .task.with(colors: [color, color.opacity(0.7)]))
+            }
 
             VStack(spacing: 6) {
                 message
@@ -22,15 +25,22 @@ struct TaskDiceView: View {
         }
     }
 
-    private var diceConfig: DiceConfig {
+    private var color: Color {
         switch lastResult {
-        case .none:
-            .task
-        case .success:
-            .task.with(colors: [Color.green, Color.green.opacity(0.7)])
-        case .failure:
-            .task.with(colors: [Color.orange, Color.orange.opacity(0.7)])
+        case .none: .accentColor
+        case .success: .green
+        case .failure: .orange
         }
+    }
+
+    /// A result keeps the DC it was rolled against. With the new one, a miss
+    /// could land among the winning numbers.
+    private var ringDC: Int {
+        lastResult == .none ? currentDC : dcAtRoll
+    }
+
+    private var rolledNumber: Int? {
+        lastResult == .none ? nil : diceVM.displayedNumber
     }
 
     @ViewBuilder private var message: some View {
@@ -42,13 +52,13 @@ struct TaskDiceView: View {
         case .success:
             Text("Success!")
                 .font(.title.bold())
-                .foregroundStyle(.green)
+                .foregroundStyle(color)
             Text("Time to do it!")
                 .foregroundStyle(.secondary)
         case .failure:
             Text("Not this time")
                 .font(.title.bold())
-                .foregroundStyle(.orange)
+                .foregroundStyle(color)
             Text(nextTarget)
                 .foregroundStyle(.secondary)
         }
