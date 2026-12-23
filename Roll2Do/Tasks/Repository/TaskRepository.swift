@@ -21,7 +21,7 @@ struct TaskRepository: TaskRepositoryProtocol {
     }
 
     func fetchAll() async throws -> [TaskItem] {
-        try await local.fetchAll(TaskItem.self, sortedBy: "name", ascending: true)
+        try await local.fetchAll(TaskItem.self, sortedBy: .name, ascending: true)
     }
 
     func fetch(id: UUID) async throws -> TaskItem? {
@@ -30,9 +30,9 @@ struct TaskRepository: TaskRepositoryProtocol {
 
     func isNameTaken(_ name: String, excluding id: UUID?) async throws -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        var conditions: [QueryCondition] = [.equalIgnoringCase(field: "name", value: trimmed)]
+        var conditions: [QueryCondition<TaskItem>] = [.equalIgnoringCase(field: .name, value: trimmed)]
         if let id {
-            conditions.append(.notEqual(field: "id", value: .uuid(id)))
+            conditions.append(.notEqual(field: .id, value: .uuid(id)))
         }
         return try await local.exists(TaskItem.self, matching: Query(conditions))
     }
@@ -50,7 +50,7 @@ struct TaskRepository: TaskRepositoryProtocol {
     }
 
     func tasksStream() async -> AsyncThrowingStream<[TaskItem], Error> {
-        await local.observeAll(TaskItem.self, sortedBy: "name", ascending: true)
+        await local.observeAll(TaskItem.self, sortedBy: .name, ascending: true)
     }
 
     func taskStream(id: UUID) async -> AsyncThrowingStream<TaskItem, Error> {

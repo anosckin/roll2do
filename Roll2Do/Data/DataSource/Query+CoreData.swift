@@ -3,21 +3,21 @@ import Foundation
 
 /// Core Data adapter for the storage-agnostic `Query`. A different backend
 /// (Realm, SQLite, ...) would provide its own translation in a parallel file.
-extension Query {
+extension Query where T: PersistableModel {
     func toNSPredicate() -> NSPredicate? {
         QueryCondition.and(conditions).toNSPredicate()
     }
 }
 
-extension QueryCondition {
+extension QueryCondition where T: PersistableModel {
     func toNSPredicate() -> NSPredicate? {
         switch self {
         case let .equal(field, value):
-            NSPredicate(format: "%K == %@", field, value.cvarArg)
+            NSPredicate(format: "%K == %@", T.attributeName(for: field), value.cvarArg)
         case let .notEqual(field, value):
-            NSPredicate(format: "%K != %@", field, value.cvarArg)
+            NSPredicate(format: "%K != %@", T.attributeName(for: field), value.cvarArg)
         case let .equalIgnoringCase(field, str):
-            NSPredicate(format: "%K ==[c] %@", field, str)
+            NSPredicate(format: "%K ==[c] %@", T.attributeName(for: field), str)
         case let .and(children):
             compound(children, type: .and)
         case let .or(children):

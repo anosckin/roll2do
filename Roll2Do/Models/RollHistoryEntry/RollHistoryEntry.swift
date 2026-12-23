@@ -1,4 +1,3 @@
-import CoreData
 import Foundation
 
 struct RollHistoryEntry: Identifiable, Hashable, Sendable {
@@ -28,24 +27,8 @@ struct RollHistoryEntry: Identifiable, Hashable, Sendable {
     }
 }
 
-extension RollHistoryEntry: PersistableModel {
-    static let entityName = "CDRollHistoryEntry"
-
-    static func map(_ cd: CDRollHistoryEntry) -> RollHistoryEntry {
-        RollHistoryEntry(
-            id: cd.id,
-            timestamp: cd.timestamp,
-            rollValue: Int(cd.rollValue),
-            targetDC: cd.targetDC.map { Int(truncating: $0) },
-            taskName: cd.taskName
-        )
-    }
-
-    static func apply(_ entry: RollHistoryEntry, to cd: CDRollHistoryEntry) {
-        cd.id = entry.id
-        cd.timestamp = entry.timestamp
-        cd.rollValue = Int32(entry.rollValue)
-        cd.targetDC = entry.targetDC.map { NSNumber(value: $0) }
-        cd.taskName = entry.taskName
+extension RollHistoryEntry: Queryable {
+    enum Field: Sendable {
+        case timestamp
     }
 }

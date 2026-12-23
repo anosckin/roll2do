@@ -18,7 +18,7 @@ struct HistoryRepository: HistoryRepositoryProtocol {
     }
 
     func fetchAll() async throws -> [RollHistoryEntry] {
-        try await local.fetchAll(RollHistoryEntry.self, sortedBy: "timestamp", ascending: false)
+        try await local.fetchAll(RollHistoryEntry.self, sortedBy: .timestamp, ascending: false)
     }
 
     func append(_ entry: RollHistoryEntry) async throws {
@@ -34,6 +34,6 @@ struct HistoryRepository: HistoryRepositoryProtocol {
     }
 
     func historyStream() async -> AsyncThrowingStream<[RollHistoryEntry], Error> {
-        await local.observeAll(RollHistoryEntry.self, sortedBy: "timestamp", ascending: false)
+        await local.observeAll(RollHistoryEntry.self, sortedBy: .timestamp, ascending: false)
     }
 }

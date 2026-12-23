@@ -6,7 +6,7 @@ protocol LocalDataSourceProtocol: Actor {
     // Reads throw when the store can't be read, so `nil` and `[]` only ever
     // mean "not there", never "we couldn't look".
     func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T?
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async throws -> [T]
+    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) async throws -> [T]
     func upsert(_ value: some PersistableModel) async throws
     /// All or nothing: every value is stored in one save, or none are.
     func upsertTogether(_ values: [any PersistableModel]) async throws
@@ -17,7 +17,7 @@ protocol LocalDataSourceProtocol: Actor {
     // Async streams are used over Combine to keep a single concurrency paradigm
     // (async/await + actors) throughout the codebase, with no framework dependency.
     // `observe` finishes when the row is deleted and throws when it can't be read.
-    func observeAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) -> AsyncThrowingStream<[T], Error>
+    func observeAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) -> AsyncThrowingStream<[T], Error>
     func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncThrowingStream<T, Error>
 
     // Generic singleton API (one row, fixed UUID).
@@ -57,11 +57,11 @@ actor LocalDataSource: LocalDataSourceProtocol {
         }
     }
 
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async throws -> [T] {
+    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy field: T.Field, ascending: Bool) async throws -> [T] {
         try await withCheckedThrowingContinuation { continuation in
             context.perform { [context] in
                 let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
-                request.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
+                request.sortDescriptors = [NSSortDescriptor(key: T.attributeName(for: field), ascending: ascending)]
                 continuation.resume(with: Result { try context.fetch(request).map(T.map) })
             }
         }
@@ -145,13 +145,13 @@ actor LocalDataSource: LocalDataSourceProtocol {
 
     nonisolated func observeAll<T: PersistableModel>(
         _: T.Type,
-        sortedBy key: String,
+        sortedBy field: T.Field,
         ascending: Bool
     ) -> AsyncThrowingStream<[T], Error> {
         AsyncThrowingStream { continuation in
             let observer = FRCObserver<T>(
                 context: context,
-                sortKey: key,
+                sortKey: T.attributeName(for: field),
                 ascending: ascending,
                 predicate: nil,
                 onUpdate: { items in continuation.yield(items) },
