@@ -11,6 +11,7 @@ final class SettingsViewModel {
     }
 
     private(set) var isReady: Bool = false
+    var alertError: UserFacingError?
 
     var speedDescription: String {
         Settings(rollSpeedMultiplier: rollSpeedMultiplier).speedDescription
@@ -22,6 +23,7 @@ final class SettingsViewModel {
     private let repository: SettingsRepositoryProtocol
     private var watcherTask: Task<Void, Never>?
     private var isApplyingRemoteUpdate = false
+    private var savedMultiplier = Settings.default.rollSpeedMultiplier
 
     init(repository: SettingsRepositoryProtocol = SettingsRepository()) {
         self.repository = repository
@@ -29,12 +31,14 @@ final class SettingsViewModel {
     }
 
     func setup() async {
-        let settings = await repository.get()
-        isApplyingRemoteUpdate = true
-        rollSpeedMultiplier = settings.rollSpeedMultiplier
-        isApplyingRemoteUpdate = false
-        isReady = true
-        startWatching()
+        do {
+            let settings = try await repository.get()
+            applySaved(settings.rollSpeedMultiplier)
+            isReady = true
+            startWatching()
+        } catch {
+            handleLoadFailure()
+        }
     }
 
     func resetToDefaults() {
@@ -43,23 +47,46 @@ final class SettingsViewModel {
 
     private func persist() {
         let value = rollSpeedMultiplier
-        Task { [repository] in
-            try? await repository.update(Settings(rollSpeedMultiplier: value))
+        Task {
+            do {
+                try await repository.update(Settings(rollSpeedMultiplier: value))
+            } catch {
+                applySaved(savedMultiplier)
+                alertError = UserFacingError(
+                    title: "Your Roll Speed Wasn't Saved",
+                    message: "It's back to the last speed you saved. Try changing it again."
+                )
+            }
         }
+    }
+
+    /// Shows a stored value without writing it straight back to the store.
+    private func applySaved(_ value: Double) {
+        savedMultiplier = value
+        guard rollSpeedMultiplier != value else { return }
+        isApplyingRemoteUpdate = true
+        rollSpeedMultiplier = value
+        isApplyingRemoteUpdate = false
+    }
+
+    private func handleLoadFailure() {
+        isReady = false
+        alertError = UserFacingError(
+            title: "Couldn't Load Your Roll Speed",
+            message: "Roll2Do couldn't read your saved speed, so the slider is locked. Leave Settings and come back to try again."
+        )
     }
 
     private func startWatching() {
         watcherTask?.cancel()
         watcherTask = Task { [weak self, repository] in
             let stream = await repository.settingsStream()
-            for await settings in stream {
-                await MainActor.run {
-                    guard let self else { return }
-                    guard self.rollSpeedMultiplier != settings.rollSpeedMultiplier else { return }
-                    self.isApplyingRemoteUpdate = true
-                    self.rollSpeedMultiplier = settings.rollSpeedMultiplier
-                    self.isApplyingRemoteUpdate = false
+            do {
+                for try await settings in stream {
+                    self?.applySaved(settings.rollSpeedMultiplier)
                 }
+            } catch {
+                self?.handleLoadFailure()
             }
         }
     }

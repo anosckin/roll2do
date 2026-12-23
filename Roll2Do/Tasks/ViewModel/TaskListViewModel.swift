@@ -7,7 +7,7 @@ final class TaskListViewModel {
         case idle
         case loading
         case loaded
-        case error(String)
+        case error(UserFacingError)
     }
 
     private(set) var viewState: ViewState = .idle
@@ -15,6 +15,12 @@ final class TaskListViewModel {
 
     var isPresentingEditor: Bool = false
     var editingTaskId: UUID?
+    var alertError: UserFacingError?
+
+    private static let loadError = UserFacingError(
+        title: "Couldn't Load Your Tasks",
+        message: "Roll2Do couldn't read your saved tasks. Close the app and open it again."
+    )
 
     private let repository: TaskRepositoryProtocol
     private var watcherTask: Task<Void, Never>?
@@ -26,14 +32,25 @@ final class TaskListViewModel {
     func setup() async {
         guard case .idle = viewState else { return }
         viewState = .loading
-        tasks = await repository.fetchAll()
-        viewState = .loaded
-        startWatching()
+        do {
+            tasks = try await repository.fetchAll()
+            viewState = .loaded
+            startWatching()
+        } catch {
+            viewState = .error(Self.loadError)
+        }
     }
 
-    func delete(id: UUID) {
-        Task { [repository] in
-            try? await repository.delete(id: id)
+    func delete(_ task: TaskItem) {
+        Task {
+            do {
+                try await repository.delete(id: task.id)
+            } catch {
+                alertError = UserFacingError(
+                    title: "Couldn't Delete \(task.name)",
+                    message: "It's still in your list. Try deleting it again."
+                )
+            }
         }
     }
 
@@ -51,10 +68,12 @@ final class TaskListViewModel {
         watcherTask?.cancel()
         watcherTask = Task { [weak self, repository] in
             let stream = await repository.tasksStream()
-            for await items in stream {
-                await MainActor.run {
+            do {
+                for try await items in stream {
                     self?.tasks = items
                 }
+            } catch {
+                self?.viewState = .error(Self.loadError)
             }
         }
     }

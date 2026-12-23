@@ -9,35 +9,12 @@ struct TaskEditorView: View {
     }
 
     var body: some View {
-        @Bindable var viewModel = viewModel
-
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Task name", text: $viewModel.name)
-                        .autocapitalization(.words)
-                } footer: {
-                    if viewModel.isNameDuplicate, !viewModel.trimmedName.isEmpty {
-                        Text("A task with this name already exists.")
-                            .foregroundStyle(.red)
-                    }
-                }
-
-                Section {
-                    Picker("", selection: $viewModel.editorMode) {
-                        ForEach(TaskEditorViewModel.EditorMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-
-                if viewModel.editorMode == .simple {
-                    simpleSettings
+            Group {
+                if let error = viewModel.loadError {
+                    ErrorStateView(error: error)
                 } else {
-                    advancedSettings
+                    form
                 }
             }
             .navigationTitle(viewModel.editorTitle)
@@ -59,25 +36,50 @@ struct TaskEditorView: View {
                     .disabled(!viewModel.isFormValid || viewModel.saveState == .saving)
                 }
             }
-            .alert(
-                "Save Failed",
-                isPresented: Binding(
+            .errorAlert(
+                Binding(
                     get: {
-                        if case .error = viewModel.saveState { return true }
-                        return false
+                        if case let .error(error) = viewModel.saveState { return error }
+                        return nil
                     },
                     set: { newValue in
-                        if !newValue { viewModel.dismissError() }
+                        if newValue == nil { viewModel.dismissError() }
                     }
                 )
-            ) {
-                Button("OK") { viewModel.dismissError() }
-            } message: {
-                if case let .error(message) = viewModel.saveState {
-                    Text(message)
+            )
+            .task { await viewModel.setup() }
+        }
+    }
+
+    private var form: some View {
+        @Bindable var viewModel = viewModel
+        return Form {
+            Section {
+                TextField("Task name", text: $viewModel.name)
+                    .autocapitalization(.words)
+            } footer: {
+                if viewModel.isNameDuplicate, !viewModel.trimmedName.isEmpty {
+                    Text("A task with this name already exists.")
+                        .foregroundStyle(.red)
                 }
             }
-            .task { await viewModel.setup() }
+
+            Section {
+                Picker("", selection: $viewModel.editorMode) {
+                    ForEach(TaskEditorViewModel.EditorMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+
+            if viewModel.editorMode == .simple {
+                simpleSettings
+            } else {
+                advancedSettings
+            }
         }
     }
 

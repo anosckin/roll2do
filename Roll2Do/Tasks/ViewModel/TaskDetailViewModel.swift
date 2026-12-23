@@ -13,11 +13,20 @@ final class TaskDetailViewModel {
         case idle
         case loading
         case loaded(TaskDetailData)
-        case error(String)
+        case error(UserFacingError)
         case notFound
     }
 
     private(set) var viewState: ViewState = .idle
+
+    private static let taskError = UserFacingError(
+        title: "Couldn't Open This Task",
+        message: "Roll2Do couldn't read its saved details. Go back and open it again."
+    )
+    private static let rollSpeedError = UserFacingError(
+        title: "Couldn't Load Your Roll Speed",
+        message: "Roll2Do couldn't read how fast your dice should roll. Go back and open this task again."
+    )
 
     private let taskId: UUID
     private let taskRepository: TaskRepositoryProtocol
@@ -43,11 +52,25 @@ final class TaskDetailViewModel {
         guard case .idle = viewState else { return }
         viewState = .loading
 
-        guard let task = await taskRepository.fetch(id: taskId) else {
-            viewState = .notFound
+        let task: TaskItem
+        do {
+            guard let found = try await taskRepository.fetch(id: taskId) else {
+                viewState = .notFound
+                return
+            }
+            task = found
+        } catch {
+            viewState = .error(Self.taskError)
             return
         }
-        let settings = await settingsRepository.get()
+
+        let settings: Settings
+        do {
+            settings = try await settingsRepository.get()
+        } catch {
+            viewState = .error(Self.rollSpeedError)
+            return
+        }
         let diceVM = DiceViewModel(initialSpeed: settings.rollSpeedMultiplier)
 
         let data = TaskDetailData(diceVM: diceVM, task: task)
@@ -96,21 +119,27 @@ final class TaskDetailViewModel {
         taskWatcher?.cancel()
         taskWatcher = Task { [weak self, taskRepository, taskId] in
             let stream = await taskRepository.taskStream(id: taskId)
-            for await item in stream {
-                await MainActor.run {
+            do {
+                for try await item in stream {
                     self?.updateTask(item)
                 }
+                self?.handleTaskDeleted()
+            } catch {
+                self?.viewState = .error(Self.taskError)
             }
-            await MainActor.run { self?.handleTaskDeleted() }
         }
     }
 
     private func startWatchingSettings(diceVM: DiceViewModel) {
         settingsWatcher?.cancel()
-        settingsWatcher = Task { [weak diceVM, settingsRepository] in
+        settingsWatcher = Task { [weak self, weak diceVM, settingsRepository] in
             let stream = await settingsRepository.settingsStream()
-            for await settings in stream {
-                diceVM?.setSpeedMultiplier(settings.rollSpeedMultiplier)
+            do {
+                for try await settings in stream {
+                    diceVM?.setSpeedMultiplier(settings.rollSpeedMultiplier)
+                }
+            } catch {
+                self?.viewState = .error(Self.rollSpeedError)
             }
         }
     }

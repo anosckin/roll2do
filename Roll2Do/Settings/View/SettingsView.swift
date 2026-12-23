@@ -4,6 +4,8 @@ struct SettingsView: View {
     @State private var viewModel = SettingsViewModel()
 
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
@@ -57,6 +59,7 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .errorAlert($viewModel.alertError)
         .task { await viewModel.setup() }
     }
 }

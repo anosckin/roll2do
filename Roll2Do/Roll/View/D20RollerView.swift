@@ -4,6 +4,8 @@ struct D20RollerView: View {
     @State private var viewModel = RollScreenViewModel()
 
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         Group {
             switch viewModel.viewState {
             case .idle, .loading:
@@ -11,16 +13,13 @@ struct D20RollerView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case let .loaded(data):
                 loadedContent(data)
-            case let .error(message):
-                ContentUnavailableView(
-                    "Something Went Wrong",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(message)
-                )
+            case let .error(error):
+                ErrorStateView(error: error)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
+        .errorAlert($viewModel.alertError)
         .task { await viewModel.setup() }
     }
 

@@ -4,6 +4,8 @@ struct HistoryView: View {
     @State private var viewModel = HistoryViewModel()
 
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         Group {
             switch viewModel.viewState {
             case .idle, .loading:
@@ -15,12 +17,8 @@ struct HistoryView: View {
                 } else {
                     historyList
                 }
-            case let .error(message):
-                ContentUnavailableView(
-                    "Something Went Wrong",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(message)
-                )
+            case let .error(error):
+                ErrorStateView(error: error)
             }
         }
         .navigationTitle("History")
@@ -30,6 +28,7 @@ struct HistoryView: View {
                 filterMenu
             }
         }
+        .errorAlert($viewModel.alertError)
         .task { await viewModel.setup() }
     }
 

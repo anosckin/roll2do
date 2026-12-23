@@ -1,11 +1,11 @@
 import Foundation
 
 protocol HistoryRepositoryProtocol: Sendable {
-    func fetchAll() async -> [RollHistoryEntry]
+    func fetchAll() async throws -> [RollHistoryEntry]
     func append(_ entry: RollHistoryEntry) async throws
     func delete(id: UUID) async throws
     func clear() async throws
-    func historyStream() async -> AsyncStream<[RollHistoryEntry]>
+    func historyStream() async -> AsyncThrowingStream<[RollHistoryEntry], Error>
 }
 
 struct HistoryRepository: HistoryRepositoryProtocol {
@@ -17,8 +17,8 @@ struct HistoryRepository: HistoryRepositoryProtocol {
         remote = DataSourceContainer.shared.remote
     }
 
-    func fetchAll() async -> [RollHistoryEntry] {
-        await local.fetchAll(RollHistoryEntry.self, sortedBy: "timestamp", ascending: false)
+    func fetchAll() async throws -> [RollHistoryEntry] {
+        try await local.fetchAll(RollHistoryEntry.self, sortedBy: "timestamp", ascending: false)
     }
 
     func append(_ entry: RollHistoryEntry) async throws {
@@ -33,7 +33,7 @@ struct HistoryRepository: HistoryRepositoryProtocol {
         try await local.deleteAll(RollHistoryEntry.self)
     }
 
-    func historyStream() async -> AsyncStream<[RollHistoryEntry]> {
+    func historyStream() async -> AsyncThrowingStream<[RollHistoryEntry], Error> {
         await local.observeAll(RollHistoryEntry.self, sortedBy: "timestamp", ascending: false)
     }
 }

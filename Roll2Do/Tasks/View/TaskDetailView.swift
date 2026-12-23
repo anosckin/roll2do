@@ -24,12 +24,8 @@ struct TaskDetailView: View {
                     description: Text("This task may have been deleted.")
                 )
                 .onAppear { router.navigateBack() }
-            case let .error(message):
-                ContentUnavailableView(
-                    "Something Went Wrong",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(message)
-                )
+            case let .error(error):
+                ErrorStateView(error: error)
             }
         }
         .toolbar {

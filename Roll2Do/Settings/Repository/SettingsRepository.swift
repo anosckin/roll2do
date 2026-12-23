@@ -1,9 +1,9 @@
 import Foundation
 
 protocol SettingsRepositoryProtocol: Sendable {
-    func get() async -> Settings
+    func get() async throws -> Settings
     func update(_ settings: Settings) async throws
-    func settingsStream() async -> AsyncStream<Settings>
+    func settingsStream() async -> AsyncThrowingStream<Settings, Error>
 }
 
 struct SettingsRepository: SettingsRepositoryProtocol {
@@ -15,15 +15,15 @@ struct SettingsRepository: SettingsRepositoryProtocol {
         remote = DataSourceContainer.shared.remote
     }
 
-    func get() async -> Settings {
-        await local.getSingleton(Settings.self)
+    func get() async throws -> Settings {
+        try await local.getSingleton(Settings.self)
     }
 
     func update(_ settings: Settings) async throws {
         try await local.setSingleton(settings)
     }
 
-    func settingsStream() async -> AsyncStream<Settings> {
+    func settingsStream() async -> AsyncThrowingStream<Settings, Error> {
         await local.observeSingleton(Settings.self)
     }
 }

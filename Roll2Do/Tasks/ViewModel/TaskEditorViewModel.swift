@@ -22,7 +22,7 @@ final class TaskEditorViewModel {
         case idle
         case saving
         case saved
-        case error(String)
+        case error(UserFacingError)
     }
 
     var name: String = "" {
@@ -43,6 +43,7 @@ final class TaskEditorViewModel {
 
     private(set) var isNameDuplicate: Bool = false
     private(set) var saveState: SaveState = .idle
+    private(set) var loadError: UserFacingError?
 
     func dismissError() {
         if case .error = saveState {
@@ -59,7 +60,7 @@ final class TaskEditorViewModel {
     }
 
     var isFormValid: Bool {
-        !trimmedName.isEmpty && !isNameDuplicate
+        loadError == nil && !trimmedName.isEmpty && !isNameDuplicate
     }
 
     var editorTitle: String {
@@ -79,7 +80,17 @@ final class TaskEditorViewModel {
             applyPreset(selectedPreset)
             return
         }
-        guard let item = await repository.fetch(id: taskId) else { return }
+        let item: TaskItem
+        do {
+            guard let found = try await repository.fetch(id: taskId) else { return }
+            item = found
+        } catch {
+            loadError = UserFacingError(
+                title: "Couldn't Open This Task",
+                message: "Roll2Do couldn't read its saved details. Tap Cancel, then try editing it again."
+            )
+            return
+        }
         _name = item.name
         _initialDC = item.initialDC
         _dcDropPerMiss = item.dcDecreasePerMiss
@@ -98,9 +109,20 @@ final class TaskEditorViewModel {
         let finalName = trimmedName
         guard !finalName.isEmpty else { return false }
 
-        if await repository.isNameTaken(finalName, excluding: taskId) {
-            isNameDuplicate = true
-            saveState = .error("A task with this name already exists.")
+        do {
+            if try await repository.isNameTaken(finalName, excluding: taskId) {
+                isNameDuplicate = true
+                saveState = .error(UserFacingError(
+                    title: "That Name Is Taken",
+                    message: "You already have a task called \(finalName). Pick a different name."
+                ))
+                return false
+            }
+        } catch {
+            saveState = .error(UserFacingError(
+                title: "Couldn't Check That Name",
+                message: "Roll2Do couldn't tell if \(finalName) is already taken, so your task wasn't saved. Try saving again."
+            ))
             return false
         }
 
@@ -111,8 +133,19 @@ final class TaskEditorViewModel {
         let effectiveDrop = usesAdvanced ? dcDropPerMiss : selectedPreset.dcDrop
         let effectiveMin = usesAdvanced ? minDC : selectedPreset.minDC
 
+        let existing: TaskItem?
+        do {
+            existing = if let taskId { try await repository.fetch(id: taskId) } else { nil }
+        } catch {
+            saveState = .error(UserFacingError(
+                title: "Your Changes Weren't Saved",
+                message: "Roll2Do couldn't read the current version of this task. Try saving again."
+            ))
+            return false
+        }
+
         let item: TaskItem
-        if let taskId, let existing = await repository.fetch(id: taskId) {
+        if let existing {
             item = TaskItem(
                 id: existing.id,
                 name: finalName,
@@ -141,7 +174,17 @@ final class TaskEditorViewModel {
             saveState = .saved
             return true
         } catch {
-            saveState = .error(error.localizedDescription)
+            if let existing {
+                saveState = .error(UserFacingError(
+                    title: "Your Changes Weren't Saved",
+                    message: "\(existing.name) is still the way it was. Try saving again."
+                ))
+            } else {
+                saveState = .error(UserFacingError(
+                    title: "Couldn't Add \(finalName)",
+                    message: "It isn't in your list yet. Try saving again."
+                ))
+            }
             return false
         }
     }
@@ -162,11 +205,11 @@ final class TaskEditorViewModel {
         duplicateCheckTask = Task { [weak self, repository, taskId] in
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else { return }
-            let duplicate = await repository.isNameTaken(currentName, excluding: taskId)
+            // Only a hint while typing, so a failed check stays quiet here:
+            // `save()` checks again and tells the user if it can't.
+            let duplicate = await (try? repository.isNameTaken(currentName, excluding: taskId)) ?? false
             guard !Task.isCancelled else { return }
-            await MainActor.run {
-                self?.isNameDuplicate = duplicate
-            }
+            self?.isNameDuplicate = duplicate
         }
     }
 

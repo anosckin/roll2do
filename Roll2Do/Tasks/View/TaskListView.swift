@@ -22,12 +22,8 @@ struct TaskListView: View {
                 } else {
                     taskList
                 }
-            case let .error(message):
-                ContentUnavailableView(
-                    "Something Went Wrong",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(message)
-                )
+            case let .error(error):
+                ErrorStateView(error: error)
             }
         }
         .navigationTitle("Tasks")
@@ -45,6 +41,7 @@ struct TaskListView: View {
         .sheet(isPresented: $viewModel.isPresentingEditor) {
             TaskEditorView(taskId: viewModel.editingTaskId)
         }
+        .errorAlert($viewModel.alertError)
         .task { await viewModel.setup() }
     }
 
@@ -60,7 +57,7 @@ struct TaskListView: View {
                 .contentShape(.rect)
                 .swipeActions(edge: .trailing) {
                     Button(role: .destructive) {
-                        viewModel.delete(id: task.id)
+                        viewModel.delete(task)
                     } label: {
                         Label("Delete", systemImage: "trash")
                     }

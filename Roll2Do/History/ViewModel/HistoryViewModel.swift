@@ -7,7 +7,7 @@ final class HistoryViewModel {
         case idle
         case loading
         case loaded
-        case error(String)
+        case error(UserFacingError)
     }
 
     enum Filter: Equatable, Hashable {
@@ -43,6 +43,7 @@ final class HistoryViewModel {
     private(set) var viewState: ViewState = .idle
     private(set) var entries: [RollHistoryEntry] = []
     var filter: Filter = .all
+    var alertError: UserFacingError?
 
     var uniqueTaskNames: [String] {
         Array(Set(entries.compactMap(\.taskName))).sorted()
@@ -59,6 +60,11 @@ final class HistoryViewModel {
         }
     }
 
+    private static let loadError = UserFacingError(
+        title: "Couldn't Load Your Roll History",
+        message: "Roll2Do couldn't read your past rolls. Close the app and open it again."
+    )
+
     private let repository: HistoryRepositoryProtocol
     private var watcherTask: Task<Void, Never>?
 
@@ -69,16 +75,30 @@ final class HistoryViewModel {
     func setup() async {
         guard case .idle = viewState else { return }
         viewState = .loading
-        entries = await repository.fetchAll()
-        viewState = .loaded
-        startWatching()
+        do {
+            entries = try await repository.fetchAll()
+            viewState = .loaded
+            startWatching()
+        } catch {
+            viewState = .error(Self.loadError)
+        }
     }
 
     func deleteEntries(at offsets: IndexSet) {
         let toDelete = offsets.map { filteredEntries[$0] }
-        Task { [repository] in
+        Task {
             for entry in toDelete {
-                try? await repository.delete(id: entry.id)
+                do {
+                    try await repository.delete(id: entry.id)
+                } catch {
+                    let roll = entry.taskName.map { "Your \(entry.rollValue) for \($0)" }
+                        ?? "Your free roll of \(entry.rollValue)"
+                    alertError = UserFacingError(
+                        title: "Couldn't Delete That Roll",
+                        message: "\(roll) is still in your history. Try deleting it again."
+                    )
+                    return
+                }
             }
         }
     }
@@ -87,10 +107,12 @@ final class HistoryViewModel {
         watcherTask?.cancel()
         watcherTask = Task { [weak self, repository] in
             let stream = await repository.historyStream()
-            for await items in stream {
-                await MainActor.run {
+            do {
+                for try await items in stream {
                     self?.entries = items
                 }
+            } catch {
+                self?.viewState = .error(Self.loadError)
             }
         }
     }

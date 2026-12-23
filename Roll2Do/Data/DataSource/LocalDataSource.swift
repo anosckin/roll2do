@@ -2,31 +2,34 @@ import CoreData
 import Foundation
 
 protocol LocalDataSourceProtocol: Actor {
-    // Generic persistence (collections)
-    func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async -> T?
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async -> [T]
+    // Generic persistence (collections).
+    // Reads throw when the store can't be read, so `nil` and `[]` only ever
+    // mean "not there", never "we couldn't look".
+    func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T?
+    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async throws -> [T]
     func upsert(_ value: some PersistableModel) async throws
     func delete(_: (some PersistableModel).Type, id: UUID) async throws
     func deleteAll(_: (some PersistableModel).Type) async throws
 
     // Generic observation (FRC-backed).
-    // AsyncStream is used over Combine to keep a single concurrency paradigm
+    // Async streams are used over Combine to keep a single concurrency paradigm
     // (async/await + actors) throughout the codebase, with no framework dependency.
-    func observeAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) -> AsyncStream<[T]>
-    func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncStream<T>
+    // `observe` finishes when the row is deleted and throws when it can't be read.
+    func observeAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) -> AsyncThrowingStream<[T], Error>
+    func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncThrowingStream<T, Error>
 
     // Generic singleton API (one row, fixed UUID).
     // `getSingleton` / `observeSingleton` coalesce missing rows to `T.defaultValue`.
     // The `IfPresent` variants surface absence as `nil`, for singletons where
     // "absent" is a meaningful state (e.g. no signed-in user).
-    func getSingleton<T: PersistableSingleton>(_: T.Type) async -> T
-    func getSingletonIfPresent<T: PersistableSingleton>(_: T.Type) async -> T?
+    func getSingleton<T: PersistableSingleton>(_: T.Type) async throws -> T
+    func getSingletonIfPresent<T: PersistableSingleton>(_: T.Type) async throws -> T?
     func setSingleton(_ value: some PersistableSingleton) async throws
-    func observeSingleton<T: PersistableSingleton>(_: T.Type) -> AsyncStream<T>
-    func observeSingletonIfPresent<T: PersistableSingleton>(_: T.Type) -> AsyncStream<T?>
+    func observeSingleton<T: PersistableSingleton>(_: T.Type) -> AsyncThrowingStream<T, Error>
+    func observeSingletonIfPresent<T: PersistableSingleton>(_: T.Type) -> AsyncThrowingStream<T?, Error>
 
     /// Generic predicate-based existence check
-    func exists<T: PersistableModel>(_: T.Type, matching query: Query<T>) async -> Bool
+    func exists<T: PersistableModel>(_: T.Type, matching query: Query<T>) async throws -> Bool
 }
 
 actor LocalDataSource: LocalDataSourceProtocol {
@@ -41,25 +44,23 @@ actor LocalDataSource: LocalDataSourceProtocol {
 
     // MARK: - Generic persistence helpers
 
-    func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async -> T? {
-        await withCheckedContinuation { continuation in
+    func fetchOne<T: PersistableModel>(_: T.Type, id: UUID) async throws -> T? {
+        try await withCheckedThrowingContinuation { continuation in
             context.perform { [context] in
                 let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
                 request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
                 request.fetchLimit = 1
-                let cd = (try? context.fetch(request))?.first
-                continuation.resume(returning: cd.map(T.map))
+                continuation.resume(with: Result { try context.fetch(request).first.map(T.map) })
             }
         }
     }
 
-    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async -> [T] {
-        await withCheckedContinuation { continuation in
+    func fetchAll<T: PersistableModel>(_: T.Type, sortedBy key: String, ascending: Bool) async throws -> [T] {
+        try await withCheckedThrowingContinuation { continuation in
             context.perform { [context] in
                 let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
                 request.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
-                let cdItems = (try? context.fetch(request)) ?? []
-                continuation.resume(returning: cdItems.map(T.map))
+                continuation.resume(with: Result { try context.fetch(request).map(T.map) })
             }
         }
     }
@@ -134,23 +135,24 @@ actor LocalDataSource: LocalDataSourceProtocol {
         _: T.Type,
         sortedBy key: String,
         ascending: Bool
-    ) -> AsyncStream<[T]> {
-        AsyncStream { continuation in
+    ) -> AsyncThrowingStream<[T], Error> {
+        AsyncThrowingStream { continuation in
             let observer = FRCObserver<T>(
                 context: context,
                 sortKey: key,
                 ascending: ascending,
                 predicate: nil,
                 onUpdate: { items in continuation.yield(items) },
-                onEmpty: nil
+                onEmpty: nil,
+                onFailure: { error in continuation.finish(throwing: error) }
             )
             observer.start()
             continuation.onTermination = { _ in observer.detach() }
         }
     }
 
-    nonisolated func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncStream<T> {
-        AsyncStream { continuation in
+    nonisolated func observe<T: PersistableModel>(_: T.Type, id: UUID) -> AsyncThrowingStream<T, Error> {
+        AsyncThrowingStream { continuation in
             let observer = FRCObserver<T>(
                 context: context,
                 sortKey: "id",
@@ -161,7 +163,8 @@ actor LocalDataSource: LocalDataSourceProtocol {
                         continuation.yield(item)
                     }
                 },
-                onEmpty: { continuation.finish() }
+                onEmpty: { continuation.finish() },
+                onFailure: { error in continuation.finish(throwing: error) }
             )
             observer.start()
             continuation.onTermination = { _ in observer.detach() }
@@ -170,18 +173,17 @@ actor LocalDataSource: LocalDataSourceProtocol {
 
     // MARK: - Generic singleton API
 
-    func getSingleton<T: PersistableSingleton>(_: T.Type) async -> T {
-        await getSingletonIfPresent(T.self) ?? T.defaultValue
+    func getSingleton<T: PersistableSingleton>(_: T.Type) async throws -> T {
+        try await getSingletonIfPresent(T.self) ?? T.defaultValue
     }
 
-    func getSingletonIfPresent<T: PersistableSingleton>(_: T.Type) async -> T? {
-        await withCheckedContinuation { continuation in
+    func getSingletonIfPresent<T: PersistableSingleton>(_: T.Type) async throws -> T? {
+        try await withCheckedThrowingContinuation { continuation in
             context.perform { [context] in
                 let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
                 request.predicate = NSPredicate(format: "id == %@", T.singletonId as CVarArg)
                 request.fetchLimit = 1
-                let cd = (try? context.fetch(request))?.first
-                continuation.resume(returning: cd.map(T.map))
+                continuation.resume(with: Result { try context.fetch(request).first.map(T.map) })
             }
         }
     }
@@ -206,22 +208,24 @@ actor LocalDataSource: LocalDataSourceProtocol {
         }
     }
 
-    nonisolated func observeSingleton<T: PersistableSingleton>(_: T.Type) -> AsyncStream<T> {
-        AsyncStream { continuation in
+    nonisolated func observeSingleton<T: PersistableSingleton>(_: T.Type) -> AsyncThrowingStream<T, Error> {
+        AsyncThrowingStream { continuation in
             let observer = SingletonObserver<T>(
                 context: context,
-                onUpdate: { value in continuation.yield(value ?? T.defaultValue) }
+                onUpdate: { value in continuation.yield(value ?? T.defaultValue) },
+                onFailure: { error in continuation.finish(throwing: error) }
             )
             observer.start()
             continuation.onTermination = { _ in observer.detach() }
         }
     }
 
-    nonisolated func observeSingletonIfPresent<T: PersistableSingleton>(_: T.Type) -> AsyncStream<T?> {
-        AsyncStream { continuation in
+    nonisolated func observeSingletonIfPresent<T: PersistableSingleton>(_: T.Type) -> AsyncThrowingStream<T?, Error> {
+        AsyncThrowingStream { continuation in
             let observer = SingletonObserver<T>(
                 context: context,
-                onUpdate: { value in continuation.yield(value) }
+                onUpdate: { value in continuation.yield(value) },
+                onFailure: { error in continuation.finish(throwing: error) }
             )
             observer.start()
             continuation.onTermination = { _ in observer.detach() }
@@ -230,14 +234,13 @@ actor LocalDataSource: LocalDataSourceProtocol {
 
     // MARK: - Generic predicate-based existence check
 
-    func exists<T: PersistableModel>(_: T.Type, matching query: Query<T>) async -> Bool {
-        await withCheckedContinuation { continuation in
+    func exists<T: PersistableModel>(_: T.Type, matching query: Query<T>) async throws -> Bool {
+        try await withCheckedThrowingContinuation { continuation in
             context.perform { [context] in
                 let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
                 request.predicate = query.toNSPredicate()
                 request.fetchLimit = 1
-                let count = (try? context.count(for: request)) ?? 0
-                continuation.resume(returning: count > 0)
+                continuation.resume(with: Result { try context.count(for: request) > 0 })
             }
         }
     }
@@ -249,6 +252,7 @@ private final class FRCObserver<T: PersistableModel>: NSObject, NSFetchedResults
     private let frc: NSFetchedResultsController<T.CDEntity>
     private let onUpdate: @Sendable ([T]) -> Void
     private let onEmpty: (@Sendable () -> Void)?
+    private let onFailure: @Sendable (Error) -> Void
 
     init(
         context: NSManagedObjectContext,
@@ -256,7 +260,8 @@ private final class FRCObserver<T: PersistableModel>: NSObject, NSFetchedResults
         ascending: Bool,
         predicate: NSPredicate?,
         onUpdate: @escaping @Sendable ([T]) -> Void,
-        onEmpty: (@Sendable () -> Void)?
+        onEmpty: (@Sendable () -> Void)?,
+        onFailure: @escaping @Sendable (Error) -> Void
     ) {
         let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
         request.sortDescriptors = [NSSortDescriptor(key: sortKey, ascending: ascending)]
@@ -269,14 +274,19 @@ private final class FRCObserver<T: PersistableModel>: NSObject, NSFetchedResults
         )
         self.onUpdate = onUpdate
         self.onEmpty = onEmpty
+        self.onFailure = onFailure
         super.init()
         frc.delegate = self
     }
 
     func start() {
         frc.managedObjectContext.perform {
-            try? self.frc.performFetch()
-            self.emit()
+            do {
+                try self.frc.performFetch()
+                self.emit()
+            } catch {
+                self.onFailure(error)
+            }
         }
     }
 
@@ -305,8 +315,13 @@ private final class SingletonObserver<T: PersistableSingleton>: NSObject, NSFetc
     private let frc: NSFetchedResultsController<T.CDEntity>
     private let context: NSManagedObjectContext
     private let onUpdate: @Sendable (T?) -> Void
+    private let onFailure: @Sendable (Error) -> Void
 
-    init(context: NSManagedObjectContext, onUpdate: @escaping @Sendable (T?) -> Void) {
+    init(
+        context: NSManagedObjectContext,
+        onUpdate: @escaping @Sendable (T?) -> Void,
+        onFailure: @escaping @Sendable (Error) -> Void
+    ) {
         self.context = context
         let request = NSFetchRequest<T.CDEntity>(entityName: T.entityName)
         request.predicate = NSPredicate(format: "id == %@", T.singletonId as CVarArg)
@@ -320,14 +335,19 @@ private final class SingletonObserver<T: PersistableSingleton>: NSObject, NSFetc
             cacheName: nil
         )
         self.onUpdate = onUpdate
+        self.onFailure = onFailure
         super.init()
         frc.delegate = self
     }
 
     func start() {
         context.perform {
-            try? self.frc.performFetch()
-            self.emit()
+            do {
+                try self.frc.performFetch()
+                self.emit()
+            } catch {
+                self.onFailure(error)
+            }
         }
     }
 
