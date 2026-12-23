@@ -40,7 +40,7 @@ struct SettingsView: View {
                 Text("Animation")
             } footer: {
                 Text(
-                    "Adjust how fast the dice animation plays. \"Instant\" shows the result immediately, while \"Very Slow\" takes about 2x longer than normal."
+                    "Adjust how fast the dice animation plays. \"Instant\" shows the result immediately, while \"Very Slow\" takes about 4x as long as normal."
                 )
             }
 
