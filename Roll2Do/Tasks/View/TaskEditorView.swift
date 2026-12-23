@@ -107,6 +107,7 @@ struct TaskEditorView: View {
                 Task { await viewModel.addReminder() }
             } label: {
                 Label("Add Reminder", systemImage: "plus")
+                    .fontWeight(.semibold)
             }
             if areRemindersBlocked {
                 OpenNotificationSettingsButton()

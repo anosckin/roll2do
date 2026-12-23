@@ -12,6 +12,8 @@ struct ReminderRow: View {
                 Spacer()
                 Button(role: .destructive, action: onRemove) {
                     Image(systemName: "trash")
+                        // The destructive role's own red is lighter than the app's.
+                        .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Remove Reminder")
