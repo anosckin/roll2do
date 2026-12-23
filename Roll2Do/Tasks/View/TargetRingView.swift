@@ -1,14 +1,25 @@
 import SwiftUI
 
 /// The numbers of the die as a ring, clockwise from the top. The ones that win
-/// are lit, and after a roll an arrow points at the number that came up.
+/// are lit. An arrow spins around it during a roll and stops at the result.
 struct TargetRingView: View {
+    let diceVM: DiceViewModel
     let dc: Int
-    let roll: Int?
     let color: Color
 
-    private let radius: CGFloat = 137
+    /// The number the arrow points at. It only goes up, so the arrow always
+    /// turns clockwise: 27 is 7 again, one turn later.
+    @State private var position: Int
+
+    private let radius: CGFloat = 142
     private let lineWidth: CGFloat = 8
+
+    init(diceVM: DiceViewModel, dc: Int, color: Color) {
+        self.diceVM = diceVM
+        self.dc = dc
+        self.color = color
+        _position = State(initialValue: diceVM.displayedNumber)
+    }
 
     var body: some View {
         ZStack {
@@ -19,27 +30,42 @@ struct TargetRingView: View {
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
             }
+            .animation(.easeInOut(duration: 0.3), value: dc)
+            .animation(.easeInOut(duration: 0.3), value: color)
 
-            if let roll {
-                arrow(to: roll)
-                    .transition(.opacity)
-            }
+            arrow
         }
         .frame(width: radius * 2, height: radius * 2)
         .padding(lineWidth / 2)
-        .animation(.easeInOut(duration: 0.3), value: dc)
-        .animation(.easeInOut(duration: 0.3), value: roll)
+        .onChange(of: diceVM.landing) { _, landing in
+            guard let landing else { return }
+            spin(to: landing)
+        }
         // The text under the die says the same thing.
         .accessibilityHidden(true)
     }
 
-    private func arrow(to number: Int) -> some View {
+    private var arrow: some View {
         ArrowShape()
             .fill(color)
             .stroke(color, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
             .frame(width: 16, height: 14)
+            .animation(.easeInOut(duration: 0.3), value: color)
             .offset(y: 19 - radius)
-            .rotationEffect(RingSegment.middle(of: number))
+            .rotationEffect(RingSegment.middle(of: position))
+    }
+
+    /// About one turn a second, slowing down all the way. The fastest rolls are
+    /// over before the eye can follow, so those get a short sweep instead.
+    private func spin(to landing: DiceViewModel.Landing) {
+        let seconds = landing.duration / .seconds(1)
+        let turns = Int(seconds.rounded())
+        // 1 to 20 numbers ahead. Rolling the same number again is a full turn.
+        let distance = (landing.number - position % 20 + 19) % 20 + 1
+
+        withAnimation(.timingCurve(1 / 3, 2 / 3, 2 / 3, 1, duration: max(seconds, 0.35))) {
+            position += turns * 20 + distance
+        }
     }
 }
 

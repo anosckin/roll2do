@@ -7,8 +7,8 @@ struct DiceConfig {
 
     static let task = DiceConfig(
         colors: [Color.accentColor, Color.accentColor.opacity(0.7)],
-        size: 196,
-        fontSize: 72
+        size: 190,
+        fontSize: 70
     )
     static let freeRoll = DiceConfig(
         colors: [Color.accentColor, Color.accentColor.opacity(0.7)],

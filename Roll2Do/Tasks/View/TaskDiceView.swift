@@ -11,8 +11,8 @@ struct TaskDiceView: View {
     var body: some View {
         VStack(spacing: 32) {
             ZStack {
-                TargetRingView(dc: ringDC, roll: rolledNumber, color: color)
                 DiceView(viewModel: diceVM, config: .task.with(colors: [color, color.opacity(0.7)]))
+                TargetRingView(diceVM: diceVM, dc: ringDC, color: color)
             }
 
             VStack(spacing: 6) {
@@ -37,10 +37,6 @@ struct TaskDiceView: View {
     /// could land among the winning numbers.
     private var ringDC: Int {
         lastResult == .none ? currentDC : dcAtRoll
-    }
-
-    private var rolledNumber: Int? {
-        lastResult == .none ? nil : diceVM.displayedNumber
     }
 
     @ViewBuilder private var message: some View {
