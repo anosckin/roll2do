@@ -1,13 +1,15 @@
 # Roll2Do
 
-A small hobby iOS app I built to gamify my chores. For each task I roll a virtual d20 against a difficulty class. If I succeed the DC resets. If I fail it ticks down.
-
-The point isn't the app. The point is that it's a personal learning space where I can solve real engineering problems the way I would in a large codebase, even though the surface area is small.
-
-If something here looks like overkill for a chore app, that's the point. I'd rather work through the tradeoffs on a toy than learn them under deadline pressure.
-
-## Screenshot
+An iOS app that decides which chores you do by rolling a d20.
 
 <p align="center">
-  <img src="docs/roll-screen.jpg" alt="Roll screen" width="320" />
+  <img src="docs/roll-before.png" alt="Laundry, before rolling: roll 12 or higher" width="32%" />
+  <img src="docs/roll-miss.png" alt="Rolled a 7: not this time, next time you only need 9" width="32%" />
+  <img src="docs/roll-success.png" alt="Rolled a 16: success, time to do it" width="32%" />
 </p>
+
+Every task has a number to beat. Roll high enough and you do it. Miss and you're off the hook, but most tasks get easier to hit each time, so you can't dodge them forever.
+
+You pick how often a task should come up, and you can set reminders to roll.
+
+It's overengineered on purpose. I use it to practice building things the way I would in a much bigger app.
