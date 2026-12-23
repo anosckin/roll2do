@@ -41,11 +41,9 @@ struct HistoryView: View {
             Image(systemName: "trash")
         }
         .accessibilityLabel("Clear History")
-        .confirmationDialog(
-            "Clear Your Roll History?",
-            isPresented: $isConfirmingClear,
-            titleVisibility: .visible
-        ) {
+        // Not a confirmationDialog: that runs its buttons' actions about a second
+        // after the tap, once it has finished closing.
+        .alert("Clear Your Roll History?", isPresented: $isConfirmingClear) {
             Button("Clear All Rolls", role: .destructive) { viewModel.clear() }
             Button("Cancel", role: .cancel) {}
         } message: {
