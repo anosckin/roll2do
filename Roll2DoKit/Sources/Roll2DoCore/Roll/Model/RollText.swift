@@ -2,6 +2,8 @@ import Foundation
 
 /// What a DC means in words, the same in the app and in its widgets.
 public enum RollText {
+    public static let natural20 = "Natural 20!"
+
     public static func target(_ dc: Int) -> String {
         switch dc {
         case ...1: "You can't miss"

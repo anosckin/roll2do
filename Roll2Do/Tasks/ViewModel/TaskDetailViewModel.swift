@@ -185,4 +185,9 @@ struct TaskDetailData {
     var lastResult: RollResult = .none
     var dcAtRoll: Int = 0
     var nextDC: Int = 0
+
+    /// Ends with the result, so a cleared one takes the celebration with it.
+    @MainActor var isNatural20: Bool {
+        lastResult == .success && diceVM.isNatural20
+    }
 }

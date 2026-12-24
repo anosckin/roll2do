@@ -1,3 +1,4 @@
+import Roll2DoCore
 import Roll2DoUI
 import SwiftUI
 
@@ -25,21 +26,28 @@ struct D20RollerView: View {
     }
 
     private func loadedContent(_ data: RollScreenData) -> some View {
-        VStack(spacing: 40) {
-            Text("Roll the Dice")
+        let isNatural20 = data.diceVM.isNatural20
+
+        return VStack(spacing: 40) {
+            Text(isNatural20 ? RollText.natural20 : "Roll the Dice")
                 .font(.largeTitle.bold())
+                .foregroundStyle(isNatural20 ? .white : .primary)
 
             DiceView(
                 number: data.diceVM.displayedNumber,
                 isRolling: data.diceVM.isRolling,
-                config: .freeRoll
+                config: isNatural20 ? .freeRoll.inverted(on: RollResult.success.color) : .freeRoll
             )
+            .natural20Die(isNatural20)
 
             RollDiceButton(
                 viewModel: data.diceVM,
                 style: .large,
+                isNatural20: isNatural20,
                 onComplete: viewModel.onRollComplete
             )
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .natural20Flood(isNatural20)
     }
 }

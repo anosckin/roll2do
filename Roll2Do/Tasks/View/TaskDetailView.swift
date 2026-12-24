@@ -70,11 +70,12 @@ struct TaskDetailView: View {
                             currentDC: data.task.currentDC,
                             lastResult: data.lastResult,
                             dcAtRoll: data.dcAtRoll,
-                            nextDC: data.nextDC
+                            nextDC: data.nextDC,
+                            isNatural20: data.isNatural20
                         )
                         Spacer()
                         if !data.task.reminders.isEmpty {
-                            reminderSummary(data.task.reminders)
+                            reminderSummary(data.task.reminders, isNatural20: data.isNatural20)
                         }
                     }
                     .padding(.horizontal)
@@ -87,16 +88,18 @@ struct TaskDetailView: View {
             RollDiceButton(
                 viewModel: data.diceVM,
                 style: .fullWidth,
+                isNatural20: data.isNatural20,
                 onStart: viewModel.handleRollStart,
                 onComplete: viewModel.handleRollComplete
             )
             .padding()
         }
+        .natural20Flood(data.isNatural20)
         .navigationTitle(data.task.name)
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    @ViewBuilder private func reminderSummary(_ reminders: [Reminder]) -> some View {
+    @ViewBuilder private func reminderSummary(_ reminders: [Reminder], isNatural20: Bool) -> some View {
         if viewModel.areNotificationsAllowed {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(reminders) { reminder in
@@ -104,13 +107,14 @@ struct TaskDetailView: View {
                 }
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(isNatural20 ? Color.white : .secondary)
         } else {
             Label("Reminders paused: notifications are off", systemImage: "bell.slash")
                 .font(.subheadline)
-                .foregroundStyle(.orange)
+                .foregroundStyle(isNatural20 ? .white : .orange)
             OpenNotificationSettingsButton()
                 .font(.subheadline)
+                .tint(isNatural20 ? .white : nil)
         }
     }
 }

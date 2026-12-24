@@ -1,21 +1,32 @@
 import Roll2DoCore
+import Roll2DoUI
 import SwiftUI
 
 struct RollDiceButton: View {
     var viewModel: DiceViewModel
     let style: Style
+    /// Turns it white, to stand out on the green.
+    var isNatural20 = false
     var onStart: (() -> Void)?
     var onComplete: ((Int) -> Void)?
 
     var body: some View {
         Button(action: roll) {
-            Text(viewModel.isRolling ? "Rolling..." : style.title)
+            title
                 .font(style.font)
                 .padding(style.padding)
                 .frame(maxWidth: style.maxWidth)
         }
         .buttonStyle(.borderedProminent)
+        .tint(isNatural20 ? .white : nil)
         .disabled(viewModel.isRolling)
+    }
+
+    /// Only colored on the green, so the button keeps its own label colors
+    /// everywhere else, like the gray while rolling.
+    private var title: Text {
+        let title = Text(viewModel.isRolling ? "Rolling..." : style.title)
+        return isNatural20 ? title.foregroundStyle(RollResult.success.color) : title
     }
 
     private func roll() {

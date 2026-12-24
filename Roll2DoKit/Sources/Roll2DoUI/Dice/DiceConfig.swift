@@ -4,11 +4,13 @@ public struct DiceConfig: Sendable {
     public var colors: [Color]
     public var size: CGFloat
     public var fontSize: CGFloat
+    public var numberColor: Color
 
-    public init(colors: [Color], size: CGFloat, fontSize: CGFloat) {
+    public init(colors: [Color], size: CGFloat, fontSize: CGFloat, numberColor: Color = .white) {
         self.colors = colors
         self.size = size
         self.fontSize = fontSize
+        self.numberColor = numberColor
     }
 
     /// For a widget, where the size depends on the phone.
@@ -29,5 +31,10 @@ public struct DiceConfig: Sendable {
 
     public func with(colors: [Color]) -> DiceConfig {
         DiceConfig(colors: colors, size: size, fontSize: fontSize)
+    }
+
+    /// A white die, for on top of `color`.
+    public func inverted(on color: Color) -> DiceConfig {
+        DiceConfig(colors: [.white, .white], size: size, fontSize: fontSize, numberColor: color)
     }
 }

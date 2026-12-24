@@ -9,6 +9,7 @@ struct TaskDiceView: View {
     let lastResult: RollResult
     let dcAtRoll: Int
     let nextDC: Int
+    let isNatural20: Bool
 
     var body: some View {
         VStack(spacing: 32) {
@@ -16,9 +17,10 @@ struct TaskDiceView: View {
                 DiceView(
                     number: diceVM.displayedNumber,
                     isRolling: diceVM.isRolling,
-                    config: .task.with(colors: [color, color.opacity(0.7)])
+                    config: isNatural20 ? .task.inverted(on: color) : .task.with(colors: [color, color.opacity(0.7)])
                 )
-                TargetRingView(landing: diceVM.landing, dc: ringDC, color: color)
+                .natural20Die(isNatural20)
+                TargetRingView(landing: diceVM.landing, dc: ringDC, color: isNatural20 ? .white : color)
             }
 
             VStack(spacing: 6) {
@@ -38,7 +40,9 @@ struct TaskDiceView: View {
     /// A result keeps the DC it was rolled against. With the new one, a miss
     /// could land among the winning numbers.
     private var ringDC: Int {
-        lastResult == .none ? currentDC : dcAtRoll
+        // The whole ring lights up.
+        if isNatural20 { return 1 }
+        return lastResult == .none ? currentDC : dcAtRoll
     }
 
     @ViewBuilder private var message: some View {
@@ -48,11 +52,11 @@ struct TaskDiceView: View {
                 .font(.title.bold())
                 .opacity(diceVM.isRolling ? 0 : 1)
         case .success:
-            Text("Success!")
+            Text(isNatural20 ? RollText.natural20 : "Success!")
                 .font(.title.bold())
-                .foregroundStyle(color)
+                .foregroundStyle(isNatural20 ? .white : color)
             Text("Time to do it!")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isNatural20 ? Color.white : .secondary)
         case .failure:
             Text("Not this time")
                 .font(.title.bold())

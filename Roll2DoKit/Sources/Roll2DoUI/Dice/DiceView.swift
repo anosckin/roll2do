@@ -47,7 +47,7 @@ public struct DiceView: View {
 
             Text("\(number)")
                 .font(.system(size: config.fontSize, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(config.numberColor)
                 .contentTransition(.numericText(value: Double(number)))
                 .animation(.spring(response: 0.15, dampingFraction: 0.5).delay(settlesAfter), value: number)
         }

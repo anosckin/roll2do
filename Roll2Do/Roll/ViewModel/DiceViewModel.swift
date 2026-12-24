@@ -13,6 +13,11 @@ final class DiceViewModel {
         _speedMultiplier = initialSpeed
     }
 
+    /// Only for a 20 that was rolled, not the one it shows before the first roll.
+    var isNatural20: Bool {
+        !isRolling && landing?.number == 20
+    }
+
     func setSpeedMultiplier(_ value: Double) {
         speedMultiplier = value
     }
