@@ -18,12 +18,7 @@ struct SettingsView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Text("Roll Speed")
-                        Spacer()
-                        Text(viewModel.speedDescription)
-                            .foregroundStyle(.secondary)
-                    }
+                    LabeledContent("Roll Speed", value: viewModel.speedDescription)
 
                     Slider(
                         value: Binding(

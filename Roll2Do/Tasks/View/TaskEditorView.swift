@@ -4,6 +4,7 @@ import SwiftUI
 struct TaskEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var viewModel: TaskEditorViewModel
 
     init(taskId: UUID?) {
@@ -67,14 +68,7 @@ struct TaskEditorView: View {
             }
 
             Section {
-                Picker("", selection: $viewModel.editorMode) {
-                    ForEach(TaskEditorViewModel.EditorMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                modePicker
             }
 
             if viewModel.editorMode == .simple {
@@ -93,6 +87,27 @@ struct TaskEditorView: View {
             // Back from Settings, maybe with notifications turned on.
             guard phase == .active else { return }
             Task { await viewModel.refreshNotificationsAllowed() }
+        }
+    }
+
+    /// Segments keep their small text whatever text size you use. Rows grow.
+    @ViewBuilder private var modePicker: some View {
+        @Bindable var viewModel = viewModel
+        let picker = Picker("Settings", selection: $viewModel.editorMode) {
+            ForEach(TaskEditorViewModel.EditorMode.allCases) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .labelsHidden()
+
+        if textSize > .large {
+            picker
+                .pickerStyle(.inline)
+        } else {
+            picker
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         }
     }
 

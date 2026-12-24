@@ -32,7 +32,7 @@ struct ReminderWidgetView: View {
             }
             .widgetURL(DeepLink.task(id: data.id).url)
         case .noReminders:
-            NotReadyView(title: "No Reminders Yet", message: "Add one to a task in Roll2Do")
+            NotReadyView(title: "No Reminders Yet", message: "Add one in Roll2Do")
         case .unreadable:
             WidgetMessageView(title: "Couldn't Load Your Reminders", message: "Open Roll2Do to check on them.")
         }
