@@ -41,6 +41,36 @@ public struct Reminder: Identifiable, Hashable, Sendable {
         "\(daysDescription) at \(time.formatted(date: .omitted, time: .shortened))"
     }
 
+    /// When it last went off, up to and including `date`.
+    public func lastTime(upTo date: Date) -> Date? {
+        // The search leaves out the date it starts from.
+        times { Calendar.current.nextDate(after: date + 1, matching: $0, matchingPolicy: .nextTime, direction: .backward) }.max()
+    }
+
+    /// Every time it goes off after `start`, up to and including `end`.
+    public func times(after start: Date, upTo end: Date) -> [Date] {
+        var found: [Date] = []
+        var latest = start
+        while let next = times({ Calendar.current.nextDate(after: latest, matching: $0, matchingPolicy: .nextTime) }).min(),
+              next <= end
+        {
+            found.append(next)
+            latest = next
+        }
+        return found
+    }
+
+    /// One date per day it applies to, or just one when that's every day.
+    private func times(_ find: (DateComponents) -> Date?) -> [Date] {
+        let time = DateComponents(hour: hour, minute: minute, second: 0)
+        if weekdays.count == Weekday.allCases.count { return [find(time)].compactMap(\.self) }
+        return weekdays.compactMap { day in
+            var moment = time
+            moment.weekday = day.rawValue
+            return find(moment)
+        }
+    }
+
     private var daysDescription: String {
         if weekdays.count == Weekday.allCases.count { return "Every day" }
         if weekdays == [.saturday, .sunday] { return "Weekends" }

@@ -4,7 +4,9 @@ import WidgetKit
 @main
 struct Roll2DoWidgets: WidgetBundle {
     var body: some Widget {
-        TaskWidget()
+        OneTaskWidget()
+        FourTasksWidget()
+        ReminderWidget()
         RollWidget()
     }
 }

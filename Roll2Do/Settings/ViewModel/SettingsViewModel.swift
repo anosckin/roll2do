@@ -21,17 +21,39 @@ final class SettingsViewModel {
     static let minSpeedMultiplier = Settings.minSpeedMultiplier
     static let maxSpeedMultiplier = Settings.maxSpeedMultiplier
 
+    private var tasks: [TaskItem] = []
+    private var widgetTasks = WidgetTasks()
+
     private let repository: SettingsRepositoryProtocol
+    private let taskRepository: TaskRepositoryProtocol
+    private let widgetTasksRepository: WidgetTasksRepositoryProtocol
     private var watcherTask: Task<Void, Never>?
+    private var widgetWatchers: [Task<Void, Never>] = []
     private var isApplyingRemoteUpdate = false
     private var savedMultiplier = Settings.default.rollSpeedMultiplier
 
-    init(repository: SettingsRepositoryProtocol = SettingsRepository()) {
+    init(
+        repository: SettingsRepositoryProtocol = SettingsRepository(),
+        taskRepository: TaskRepositoryProtocol = TaskRepository(),
+        widgetTasksRepository: WidgetTasksRepositoryProtocol = WidgetTasksRepository()
+    ) {
         self.repository = repository
+        self.taskRepository = taskRepository
+        self.widgetTasksRepository = widgetTasksRepository
         _rollSpeedMultiplier = Settings.default.rollSpeedMultiplier
     }
 
+    /// What a widget rolls for, in a word or two.
+    func choice(for widget: ChoosableWidget) -> String {
+        let chosen = widgetTasks.chosen(for: widget, from: tasks)
+        switch widget {
+        case .oneTask: return chosen.first?.name ?? "None"
+        case .fourTasks: return chosen.isEmpty ? "None" : "\(chosen.count) chosen"
+        }
+    }
+
     func setup() async {
+        startWatchingWidgets()
         do {
             let settings = try await repository.get()
             applySaved(settings.rollSpeedMultiplier)
@@ -92,7 +114,32 @@ final class SettingsViewModel {
         }
     }
 
+    /// Quiet on purpose when they can't be read: the rows still open, and the
+    /// screen behind them says what's wrong.
+    private func startWatchingWidgets() {
+        widgetWatchers.forEach { $0.cancel() }
+        widgetWatchers = [
+            Task { [weak self, taskRepository] in
+                let stream = await taskRepository.tasksStream()
+                do {
+                    for try await tasks in stream {
+                        self?.tasks = tasks
+                    }
+                } catch {}
+            },
+            Task { [weak self, widgetTasksRepository] in
+                let stream = await widgetTasksRepository.widgetTasksStream()
+                do {
+                    for try await widgetTasks in stream {
+                        self?.widgetTasks = widgetTasks
+                    }
+                } catch {}
+            },
+        ]
+    }
+
     isolated deinit {
         watcherTask?.cancel()
+        widgetWatchers.forEach { $0.cancel() }
     }
 }

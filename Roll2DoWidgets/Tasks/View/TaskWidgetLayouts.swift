@@ -6,27 +6,45 @@ import WidgetKit
 
 struct SmallTaskView: View {
     let data: TaskWidgetData
+    /// When its reminder went off, for the widget that follows those.
+    var remindedAt: String?
 
     var body: some View {
         VStack(spacing: 6) {
             RollableDie(data: data)
-            VStack(spacing: 0) {
-                Text(data.task.name)
-                    .font(.subheadline.bold())
-                StatusText(data: data)
-                    .font(.caption2)
-                    .frame(maxWidth: .infinity)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            TaskLabel(data: data, remindedAt: remindedAt)
         }
+    }
+}
+
+/// The name and what to roll, for under a die.
+struct TaskLabel: View {
+    let data: TaskWidgetData
+    var remindedAt: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(data.task.name)
+                .font(.subheadline.bold())
+            StatusText(data: data)
+                .font(.caption2)
+                .frame(maxWidth: .infinity)
+            if let remindedAt {
+                RemindedText(time: remindedAt)
+                    .font(.caption2)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 }
 
 struct MediumTaskView: View {
     let data: TaskWidgetData
+    var remindedAt: String?
 
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.taskWidgetKind) private var kind
 
     var body: some View {
         HStack(spacing: 18) {
@@ -38,9 +56,16 @@ struct MediumTaskView: View {
                     .lineLimit(1)
                 StatusText(data: data)
                     .font(.subheadline)
-                    .lineLimit(2)
+                    // The reminder takes the second line's place.
+                    .lineLimit(remindedAt == nil ? 2 : 1)
+                    .minimumScaleFactor(0.8)
+                if let remindedAt {
+                    RemindedText(time: remindedAt)
+                        .font(.subheadline)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
-                Button(intent: RollForTaskIntent(taskId: data.task.id)) {
+                Button(intent: RollForTaskIntent(taskId: data.task.id, widget: kind)) {
                     Text("Roll")
                         .font(.subheadline.bold())
                         .frame(maxWidth: .infinity)
@@ -56,15 +81,16 @@ struct MediumTaskView: View {
 }
 
 /// The die in its ring, as a button. It fills the space it gets.
-private struct RollableDie: View {
+struct RollableDie: View {
     let data: TaskWidgetData
 
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.taskWidgetKind) private var kind
 
     var body: some View {
         GeometryReader { space in
             let diameter = min(space.size.width, space.size.height)
-            Button(intent: RollForTaskIntent(taskId: data.task.id)) {
+            Button(intent: RollForTaskIntent(taskId: data.task.id, widget: kind)) {
                 ZStack {
                     DiceView(
                         number: data.lastRoll?.rollValue ?? 20,
@@ -103,6 +129,21 @@ private struct RollableDie: View {
             return (turns + 1) * 20 + TargetRing.up
         }
         return turns * 20 + Double(lastRoll.rollValue)
+    }
+}
+
+private struct RemindedText: View {
+    let time: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "bell.fill")
+                .imageScale(.small)
+            Text(time)
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Reminded \(time)")
     }
 }
 

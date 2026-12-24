@@ -9,22 +9,28 @@ public protocol WidgetServiceProtocol: Actor {
 public actor WidgetService: WidgetServiceProtocol {
     private let taskRepository: TaskRepositoryProtocol
     private let historyRepository: HistoryRepositoryProtocol
+    private let widgetTasksRepository: WidgetTasksRepositoryProtocol
 
     public init(
         taskRepository: TaskRepositoryProtocol = TaskRepository(),
-        historyRepository: HistoryRepositoryProtocol = HistoryRepository()
+        historyRepository: HistoryRepositoryProtocol = HistoryRepository(),
+        widgetTasksRepository: WidgetTasksRepositoryProtocol = WidgetTasksRepository()
     ) {
         self.taskRepository = taskRepository
         self.historyRepository = historyRepository
+        self.widgetTasksRepository = widgetTasksRepository
     }
 
-    /// Follows edits and deletes through the tasks, and rolls through the history.
+    /// Follows edits and deletes through the tasks, rolls through the history,
+    /// and what you choose for the widgets.
     public func keepInSync() async {
         let tasks = await taskRepository.tasksStream()
         let history = await historyRepository.historyStream()
+        let choices = await widgetTasksRepository.widgetTasksStream()
         async let followTasks: Void = reload(onEach: tasks)
         async let followHistory: Void = reload(onEach: history)
-        _ = await (followTasks, followHistory)
+        async let followChoices: Void = reload(onEach: choices)
+        _ = await (followTasks, followHistory, followChoices)
     }
 
     private func reload(onEach changes: AsyncThrowingStream<some Sendable, Error>) async {

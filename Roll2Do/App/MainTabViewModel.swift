@@ -13,6 +13,7 @@ final class MainTabViewModel {
 
     var selectedTab: Tab = .roll
     let tasksRouter = Router()
+    let settingsRouter = Router()
 
     private let reminderService: ReminderServiceProtocol
     private let widgetService: WidgetServiceProtocol
@@ -51,6 +52,9 @@ final class MainTabViewModel {
         case let .task(id):
             selectedTab = .tasks
             tasksRouter.path = [.taskDetail(taskId: id)]
+        case let .chooseTasks(widget):
+            selectedTab = .settings
+            settingsRouter.path = [.widgetTasks(widget)]
         }
     }
 }

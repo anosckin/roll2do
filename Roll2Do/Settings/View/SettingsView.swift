@@ -8,6 +8,14 @@ struct SettingsView: View {
         @Bindable var viewModel = viewModel
 
         Form {
+            Section("Widgets") {
+                ForEach(ChoosableWidget.allCases) { widget in
+                    NavigationLink(value: Router.Destination.widgetTasks(widget)) {
+                        LabeledContent(widget.name, value: viewModel.choice(for: widget))
+                    }
+                }
+            }
+
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
@@ -51,7 +59,7 @@ struct SettingsView: View {
                 } label: {
                     HStack {
                         Spacer()
-                        Text("Reset to Defaults")
+                        Text("Reset Roll Speed")
                         Spacer()
                     }
                 }

@@ -22,6 +22,7 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
         @Bindable var tasksRouter = viewModel.tasksRouter
+        @Bindable var settingsRouter = viewModel.settingsRouter
 
         TabView(selection: $viewModel.selectedTab) {
             NavigationStack {
@@ -49,9 +50,11 @@ struct MainTabView: View {
             .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
             .tag(MainTabViewModel.Tab.history)
 
-            NavigationStack {
+            NavigationStack(path: $settingsRouter.path) {
                 SettingsView()
+                    .registerNavigationDestinations()
             }
+            .environment(settingsRouter)
             .tint(nil)
             .tabItem { Label("Settings", systemImage: "gearshape.fill") }
             .tag(MainTabViewModel.Tab.settings)

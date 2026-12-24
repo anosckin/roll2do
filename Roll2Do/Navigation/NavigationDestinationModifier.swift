@@ -9,6 +9,10 @@ struct NavigationDestinationModifier: ViewModifier {
                 // swaps one open task for another.
                 TaskDetailView(taskId: taskId)
                     .id(taskId)
+            case let .widgetTasks(widget):
+                // The same goes for the two widgets.
+                WidgetTasksView(widget: widget)
+                    .id(widget)
             }
         }
     }

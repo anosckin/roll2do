@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Roll2DoCore
 
 @MainActor @Observable
 final class Router {
@@ -7,6 +8,7 @@ final class Router {
 
     enum Destination: Hashable {
         case taskDetail(taskId: UUID)
+        case widgetTasks(ChoosableWidget)
     }
 
     func navigate(to destination: Destination) {

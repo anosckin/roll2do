@@ -2,7 +2,7 @@ import AppIntents
 import Roll2DoCore
 
 /// Rolls for a task from a widget, by the same rules as the app. iOS redraws
-/// the widget when this returns, so there is no need to ask for it here.
+/// that widget when this returns.
 struct RollForTaskIntent: AppIntent {
     static let title: LocalizedStringResource = "Roll for a Task"
     static let isDiscoverable = false
@@ -10,10 +10,14 @@ struct RollForTaskIntent: AppIntent {
     @Parameter(title: "Task")
     var taskId: String
 
+    @Parameter(title: "Widget")
+    var widget: String
+
     init() {}
 
-    init(taskId: UUID) {
+    init(taskId: UUID, widget: TaskWidgetKind) {
         self.taskId = taskId.uuidString
+        self.widget = widget.rawValue
     }
 
     func perform() async throws -> some IntentResult {
@@ -28,6 +32,7 @@ struct RollForTaskIntent: AppIntent {
         let roll = services.rolls.resolve(roll: Int.random(in: 1 ... 20), against: task.currentDC, for: task)
         // When this throws the die stays as it was: no roll that isn't stored.
         try await services.rolls.record(roll)
+        TaskWidgetKind(rawValue: widget)?.reloadOthers()
         // Quiet on purpose: the roll is stored, and the app does this again when
         // it opens.
         try? await services.reminders.sync()
