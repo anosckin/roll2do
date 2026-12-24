@@ -61,29 +61,14 @@ struct TaskDetailView: View {
 
     private func loadedContent(_ data: TaskDetailData) -> some View {
         VStack(spacing: 0) {
-            GeometryReader { geometry in
+            // Scrolls only when it doesn't fit, not even with a smaller die.
+            ViewThatFits(in: .vertical) {
+                dieAndReminders(data)
                 ScrollView {
-                    VStack(spacing: 24) {
-                        Spacer()
-                        TaskDiceView(
-                            diceVM: data.diceVM,
-                            currentDC: data.task.currentDC,
-                            lastResult: data.lastResult,
-                            dcAtRoll: data.dcAtRoll,
-                            nextDC: data.nextDC,
-                            isNatural20: data.isNatural20
-                        )
-                        Spacer()
-                        if !data.task.reminders.isEmpty {
-                            reminderSummary(data.task.reminders, isNatural20: data.isNatural20)
-                        }
-                    }
-                    .padding(.horizontal)
-                    // Fills the screen, and scrolls only when it doesn't fit.
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                    dieAndReminders(data)
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
+            .frame(maxHeight: .infinity)
 
             RollDiceButton(
                 viewModel: data.diceVM,
@@ -97,6 +82,31 @@ struct TaskDetailView: View {
         .natural20Flood(data.isNatural20)
         .navigationTitle(data.task.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func dieAndReminders(_ data: TaskDetailData) -> some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 0)
+            TaskDiceView(
+                diceVM: data.diceVM,
+                currentDC: data.task.currentDC,
+                lastResult: data.lastResult,
+                dcAtRoll: data.dcAtRoll,
+                nextDC: data.nextDC,
+                isNatural20: data.isNatural20
+            )
+            // Ahead of the empty space around it, so it's as big as it can be.
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            if !data.task.reminders.isEmpty {
+                VStack(spacing: 24) {
+                    reminderSummary(data.task.reminders, isNatural20: data.isNatural20)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private func reminderSummary(_ reminders: [Reminder], isNatural20: Bool) -> some View {

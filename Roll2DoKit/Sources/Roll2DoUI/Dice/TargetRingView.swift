@@ -7,21 +7,23 @@ public struct TargetRingView: View {
     private let landing: DiceLanding?
     private let dc: Int
     private let color: Color
+    private let diameter: CGFloat
 
     @State private var position: Double
 
     private let turnsPerSecond: Double = 2
 
     /// `landing` is the latest roll, or `nil` before the first one.
-    public init(landing: DiceLanding?, dc: Int, color: Color) {
+    public init(landing: DiceLanding?, dc: Int, color: Color, diameter: CGFloat) {
         self.landing = landing
         self.dc = dc
         self.color = color
+        self.diameter = diameter
         _position = State(initialValue: landing.map { Double($0.number) } ?? TargetRing.up)
     }
 
     public var body: some View {
-        TargetRing(position: position, dc: dc, color: color)
+        TargetRing(position: position, dc: dc, color: color, diameter: diameter)
             .onChange(of: landing) { _, landing in
                 guard let landing else { return }
                 spin(to: landing)

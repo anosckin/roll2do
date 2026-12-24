@@ -11,25 +11,53 @@ struct TaskDiceView: View {
     let nextDC: Int
     let isNatural20: Bool
 
+    private static let ringSizes: ClosedRange<CGFloat> = 200 ... 292
+
     var body: some View {
         VStack(spacing: 32) {
+            die
+                // Smaller when big text needs the space.
+                .frame(minHeight: Self.ringSizes.lowerBound, maxHeight: Self.ringSizes.upperBound)
+            messages
+        }
+    }
+
+    private var die: some View {
+        GeometryReader { space in
+            let diameter = min(space.size.width, space.size.height)
+            let config = DiceConfig.task.with(size: diameter * 0.65)
             ZStack {
                 DiceView(
                     number: diceVM.displayedNumber,
                     isRolling: diceVM.isRolling,
-                    config: isNatural20 ? .task.inverted(on: color) : .task.with(colors: [color, color.opacity(0.7)])
+                    config: isNatural20 ? config.inverted(on: color) : config.with(colors: [color, color.opacity(0.7)])
                 )
                 .natural20Die(isNatural20)
-                TargetRingView(landing: diceVM.landing, dc: ringDC, color: isNatural20 ? .white : color)
+                TargetRingView(
+                    landing: diceVM.landing,
+                    dc: ringDC,
+                    color: isNatural20 ? .white : color,
+                    diameter: diameter
+                )
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
 
-            VStack(spacing: 6) {
-                message
-            }
-            .multilineTextAlignment(.center)
-            // Keeps the die still when a result adds a second line.
-            .frame(minHeight: 72, alignment: .top)
-            .animation(.easeInOut(duration: 0.2), value: lastResult)
+    /// Always as tall as the longest message, whatever the text size, so the die
+    /// stays where it is when the message changes.
+    private var messages: some View {
+        ZStack {
+            RollMessage(title: RollText.target(18))
+            RollMessage(title: RollText.natural20, detail: Self.success)
+            RollMessage(title: Self.miss, detail: RollText.nextTarget(18, after: 18))
+            RollMessage(title: Self.miss, detail: RollText.nextTarget(18, after: 19))
+        }
+        .hidden()
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .top) {
+            message
+                .animation(.easeInOut(duration: 0.2), value: lastResult)
         }
     }
 
@@ -45,24 +73,45 @@ struct TaskDiceView: View {
         return lastResult == .none ? currentDC : dcAtRoll
     }
 
+    private static let success = "Time to do it!"
+    private static let miss = "Not this time"
+
     @ViewBuilder private var message: some View {
         switch lastResult {
         case .none:
-            Text(RollText.target(currentDC))
-                .font(.title.bold())
+            RollMessage(title: RollText.target(currentDC))
                 .opacity(diceVM.isRolling ? 0 : 1)
         case .success:
-            Text(isNatural20 ? RollText.natural20 : "Success!")
-                .font(.title.bold())
-                .foregroundStyle(isNatural20 ? .white : color)
-            Text("Time to do it!")
-                .foregroundStyle(isNatural20 ? Color.white : .secondary)
+            RollMessage(
+                title: isNatural20 ? RollText.natural20 : "Success!",
+                detail: Self.success,
+                titleColor: isNatural20 ? .white : color,
+                detailColor: isNatural20 ? .white : .secondary
+            )
         case .failure:
-            Text("Not this time")
-                .font(.title.bold())
-                .foregroundStyle(color)
-            Text(RollText.nextTarget(nextDC, after: dcAtRoll))
-                .foregroundStyle(.secondary)
+            RollMessage(title: Self.miss, detail: RollText.nextTarget(nextDC, after: dcAtRoll), titleColor: color)
         }
+    }
+}
+
+private struct RollMessage: View {
+    let title: String
+    var detail: String?
+    var titleColor = Color.primary
+    var detailColor = Color.secondary
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(title)
+                .font(.title.bold())
+                .foregroundStyle(titleColor)
+            if let detail {
+                Text(detail)
+                    .foregroundStyle(detailColor)
+            }
+        }
+        .multilineTextAlignment(.center)
+        // Wraps instead of being cut off.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

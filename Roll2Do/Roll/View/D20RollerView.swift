@@ -29,9 +29,16 @@ struct D20RollerView: View {
         let isNatural20 = data.diceVM.isNatural20
 
         return VStack(spacing: 40) {
-            Text(isNatural20 ? RollText.natural20 : "Roll the Dice")
+            // Keeps the space of the longer one, or the die could move when the
+            // other needs fewer lines.
+            Text("Roll the Dice")
+                .hidden()
+                .overlay {
+                    Text(isNatural20 ? RollText.natural20 : "Roll the Dice")
+                        .foregroundStyle(isNatural20 ? .white : .primary)
+                }
                 .font(.largeTitle.bold())
-                .foregroundStyle(isNatural20 ? .white : .primary)
+                .multilineTextAlignment(.center)
 
             DiceView(
                 number: data.diceVM.displayedNumber,

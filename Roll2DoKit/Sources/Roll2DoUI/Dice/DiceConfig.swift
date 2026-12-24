@@ -33,6 +33,11 @@ public struct DiceConfig: Sendable {
         DiceConfig(colors: colors, size: size, fontSize: fontSize)
     }
 
+    /// The same die, smaller or bigger.
+    public func with(size newSize: CGFloat) -> DiceConfig {
+        DiceConfig(colors: colors, size: newSize, fontSize: fontSize * newSize / size, numberColor: numberColor)
+    }
+
     /// A white die, for on top of `color`.
     public func inverted(on color: Color) -> DiceConfig {
         DiceConfig(colors: [.white, .white], size: size, fontSize: fontSize, numberColor: color)

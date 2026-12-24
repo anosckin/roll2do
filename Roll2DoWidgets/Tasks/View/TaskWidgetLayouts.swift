@@ -26,9 +26,13 @@ struct TaskLabel: View {
         VStack(spacing: 0) {
             Text(data.task.name)
                 .font(.subheadline.bold())
-            StatusText(data: data)
-                .font(.caption2)
+            // Always one full line, or the die would grow into the space that
+            // smaller text leaves.
+            Text(verbatim: "0")
+                .hidden()
                 .frame(maxWidth: .infinity)
+                .overlay { StatusText(data: data, isShort: true) }
+                .font(.caption2)
             if let remindedAt {
                 RemindedText(time: remindedAt)
                     .font(.caption2)
@@ -54,7 +58,7 @@ struct MediumTaskView: View {
                 Text(data.task.name)
                     .font(.headline)
                     .lineLimit(1)
-                StatusText(data: data)
+                StatusText(data: data, isShort: remindedAt != nil)
                     .font(.subheadline)
                     // The reminder takes the second line's place.
                     .lineLimit(remindedAt == nil ? 2 : 1)
@@ -149,6 +153,7 @@ private struct RemindedText: View {
 
 private struct StatusText: View {
     let data: TaskWidgetData
+    let isShort: Bool
 
     var body: some View {
         Text(text)
@@ -162,6 +167,7 @@ private struct StatusText: View {
         switch data.result {
         case .none: RollText.target(data.task.currentDC)
         case .success: "Time to do it!"
+        case .failure where isShort: RollText.shortNextTarget(data.task.currentDC)
         case .failure: RollText.nextTarget(data.task.currentDC, after: data.lastRoll?.targetDC ?? data.task.currentDC)
         }
     }

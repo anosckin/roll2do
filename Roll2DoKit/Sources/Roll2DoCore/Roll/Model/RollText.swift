@@ -24,4 +24,9 @@ public enum RollText {
             "You still need \(nextDC) or higher."
         }
     }
+
+    /// The same in fewer words, for where there is only one short line.
+    public static func shortNextTarget(_ nextDC: Int) -> String {
+        nextDC <= 1 ? "Can't miss next time" : "Need \(nextDC) next time"
+    }
 }

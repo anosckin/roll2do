@@ -18,7 +18,7 @@ public struct TargetRing: View {
         position: Double,
         dc: Int,
         color: Color,
-        diameter: CGFloat = 292,
+        diameter: CGFloat,
         recolor: Animation = .easeInOut(duration: 0.3)
     ) {
         self.position = position
