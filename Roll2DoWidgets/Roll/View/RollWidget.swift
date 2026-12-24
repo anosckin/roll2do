@@ -20,25 +20,42 @@ struct RollWidget: Widget {
 struct RollWidgetView: View {
     let entry: RollWidgetEntry
 
+    var body: some View {
+        PlainDie(entry: entry)
+            .natural20Flood(entry.lastRoll?.isNatural20 == true, after: PlainDie.spinTime)
+    }
+}
+
+/// The die without a ring, as a button. It fills the space it gets.
+private struct PlainDie: View {
+    let entry: RollWidgetEntry
+
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.isFlooded) private var isFlooded
+
+    /// As long as the die takes to turn once.
+    static let spinTime = 0.8
 
     var body: some View {
         GeometryReader { space in
+            let config = DiceConfig.widget(
+                size: min(space.size.width, space.size.height) * 0.94,
+                color: renderingMode.fill(.appAccent)
+            )
             Button(intent: RollDiceIntent()) {
                 DiceView(
-                    number: entry.number,
-                    config: .widget(
-                        size: min(space.size.width, space.size.height) * 0.94,
-                        color: renderingMode.fill(.appAccent)
-                    ),
-                    spins: entry.rollCount
+                    number: entry.lastRoll?.rollValue,
+                    config: isFlooded ? config.inverted(on: RollResult.success.color) : config,
+                    spins: entry.rollCount,
+                    settlesAfter: Self.spinTime
                 )
+                .natural20Center()
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Roll the dice")
-        .accessibilityValue(entry.rollCount == 0 ? "" : "Rolled \(entry.number)")
+        .accessibilityValue(entry.lastRoll.map { "Rolled \($0.rollValue)" } ?? "")
     }
 }

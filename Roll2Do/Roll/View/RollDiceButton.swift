@@ -32,7 +32,7 @@ struct RollDiceButton: View {
     private func roll() {
         Task {
             onStart?()
-            let result = await viewModel.roll()
+            guard let result = await viewModel.roll() else { return }
             onComplete?(result)
         }
     }

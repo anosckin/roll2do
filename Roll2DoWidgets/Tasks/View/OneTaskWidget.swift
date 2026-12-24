@@ -34,6 +34,7 @@ private struct OneTaskWidgetView: View {
                         SmallTaskView(data: data)
                     }
                 }
+                .natural20Flood(data.isNatural20, after: RollableDie.spinTime)
                 .widgetURL(DeepLink.task(id: data.id).url)
             }
         case .nothingChosen:

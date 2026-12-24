@@ -30,6 +30,7 @@ struct ReminderWidgetView: View {
                     SmallTaskView(data: data, remindedAt: isToday(time) ? clock(time) : "\(day(of: time)) at \(clock(time))")
                 }
             }
+            .natural20Flood(data.isNatural20, after: RollableDie.spinTime)
             .widgetURL(DeepLink.task(id: data.id).url)
         case .noReminders:
             NotReadyView(title: "No Reminders Yet", message: "Add one in Roll2Do")

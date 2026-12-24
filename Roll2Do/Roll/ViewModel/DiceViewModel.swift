@@ -5,7 +5,8 @@ import Roll2DoCore
 @MainActor @Observable
 final class DiceViewModel {
     private(set) var isRolling = false
-    private(set) var displayedNumber = 20
+    /// `nil` until the first roll.
+    private(set) var displayedNumber: Int?
     private(set) var landing: DiceLanding?
     private(set) var speedMultiplier: Double
 
@@ -13,7 +14,6 @@ final class DiceViewModel {
         _speedMultiplier = initialSpeed
     }
 
-    /// Only for a 20 that was rolled, not the one it shows before the first roll.
     var isNatural20: Bool {
         !isRolling && landing?.number == 20
     }
@@ -22,8 +22,9 @@ final class DiceViewModel {
         speedMultiplier = value
     }
 
-    func roll() async -> Int {
-        guard !isRolling else { return displayedNumber }
+    /// `nil` when it was already rolling, since that roll reports its own number.
+    func roll() async -> Int? {
+        guard !isRolling else { return nil }
 
         isRolling = true
         defer { isRolling = false }

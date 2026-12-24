@@ -26,6 +26,7 @@ struct TaskLabel: View {
         VStack(spacing: 0) {
             Text(data.task.name)
                 .font(.subheadline.bold())
+                .floodedColor(from: .primary)
             // Always one full line, or the die would grow into the space that
             // smaller text leaves.
             Text(verbatim: "0")
@@ -49,6 +50,7 @@ struct MediumTaskView: View {
 
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.taskWidgetKind) private var kind
+    @Environment(\.isFlooded) private var isFlooded
 
     var body: some View {
         HStack(spacing: 18) {
@@ -58,6 +60,7 @@ struct MediumTaskView: View {
                 Text(data.task.name)
                     .font(.headline)
                     .lineLimit(1)
+                    .floodedColor(from: .primary)
                 StatusText(data: data, isShort: remindedAt != nil)
                     .font(.subheadline)
                     // The reminder takes the second line's place.
@@ -70,17 +73,25 @@ struct MediumTaskView: View {
                 }
                 Spacer(minLength: 0)
                 Button(intent: RollForTaskIntent(taskId: data.task.id, widget: kind)) {
-                    Text("Roll")
+                    rollTitle
                         .font(.subheadline.bold())
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
-                .tint(renderingMode.fill(.appAccent))
+                .tint(isFlooded ? .white : renderingMode.fill(.appAccent))
+                .animation(.easeInOut(duration: 0.3).delay(RollableDie.spinTime), value: isFlooded)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 6)
         }
+    }
+
+    /// Only colored on the green, so the button keeps its own label color
+    /// everywhere else.
+    private var rollTitle: Text {
+        let title = Text("Roll")
+        return isFlooded ? title.foregroundStyle(RollResult.success.color) : title
     }
 }
 
@@ -90,21 +101,25 @@ struct RollableDie: View {
 
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.taskWidgetKind) private var kind
+    @Environment(\.isFlooded) private var isFlooded
 
     var body: some View {
         GeometryReader { space in
             let diameter = min(space.size.width, space.size.height)
+            let color = data.result.color
+            let config = DiceConfig.widget(size: diameter * 0.62, color: renderingMode.fill(color))
             Button(intent: RollForTaskIntent(taskId: data.task.id, widget: kind)) {
                 ZStack {
                     DiceView(
-                        number: data.lastRoll?.rollValue ?? 20,
-                        config: .widget(size: diameter * 0.62, color: renderingMode.fill(data.result.color)),
+                        number: data.lastRoll?.rollValue,
+                        config: isFlooded ? config.inverted(on: color) : config,
                         settlesAfter: Self.spinTime
                     )
+                    .natural20Center()
                     TargetRing(
                         position: arrow,
-                        dc: data.lastRoll?.targetDC ?? data.task.currentDC,
-                        color: data.result.color,
+                        dc: ringDC,
+                        color: isFlooded ? .white : color,
                         diameter: diameter,
                         recolor: .easeInOut(duration: 0.3).delay(Self.spinTime)
                     )
@@ -118,6 +133,12 @@ struct RollableDie: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Roll for \(data.task.name)")
         .accessibilityValue(data.lastRoll.map { "Rolled \($0.rollValue)" } ?? "")
+    }
+
+    private var ringDC: Int {
+        // The whole ring lights up.
+        if data.isNatural20 { return 1 }
+        return data.lastRoll?.targetDC ?? data.task.currentDC
     }
 
     /// iOS cuts widget animations off after two seconds.
@@ -145,7 +166,7 @@ private struct RemindedText: View {
                 .imageScale(.small)
             Text(time)
         }
-        .foregroundStyle(.secondary)
+        .floodedColor(from: .secondary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Reminded \(time)")
     }
@@ -157,7 +178,7 @@ private struct StatusText: View {
 
     var body: some View {
         Text(text)
-            .foregroundStyle(data.result == .none ? Color.secondary : data.result.color)
+            .floodedColor(from: data.result == .none ? .secondary : data.result.color)
             .contentTransition(.opacity)
             // Any sooner would give the result away.
             .animation(.easeInOut(duration: 0.3).delay(RollableDie.spinTime), value: text)
@@ -166,6 +187,7 @@ private struct StatusText: View {
     private var text: String {
         switch data.result {
         case .none: RollText.target(data.task.currentDC)
+        case .success where data.isNatural20: RollText.natural20
         case .success: "Time to do it!"
         case .failure where isShort: RollText.shortNextTarget(data.task.currentDC)
         case .failure: RollText.nextTarget(data.task.currentDC, after: data.lastRoll?.targetDC ?? data.task.currentDC)

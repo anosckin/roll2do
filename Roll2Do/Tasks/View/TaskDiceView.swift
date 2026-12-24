@@ -28,9 +28,9 @@ struct TaskDiceView: View {
             let config = DiceConfig.task.with(size: diameter * 0.65)
             ZStack {
                 DiceView(
-                    number: diceVM.displayedNumber,
+                    number: number,
                     isRolling: diceVM.isRolling,
-                    config: isNatural20 ? config.inverted(on: color) : config.with(colors: [color, color.opacity(0.7)])
+                    config: isNatural20 ? config.inverted(on: color) : config.with(color: color)
                 )
                 .natural20Die(isNatural20)
                 TargetRingView(
@@ -59,6 +59,12 @@ struct TaskDiceView: View {
             message
                 .animation(.easeInOut(duration: 0.2), value: lastResult)
         }
+    }
+
+    /// A result can also be cleared without a new roll, like when the DC is
+    /// edited. Its number goes with it.
+    private var number: Int? {
+        lastResult == .none && !diceVM.isRolling ? nil : diceVM.displayedNumber
     }
 
     private var color: Color {

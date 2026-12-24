@@ -49,6 +49,7 @@ private struct FourTasksWidgetView: View {
                         TaskLabel(data: data)
                     }
                 }
+                .natural20CellFlood(data.isNatural20, after: RollableDie.spinTime)
             }
         }
     }

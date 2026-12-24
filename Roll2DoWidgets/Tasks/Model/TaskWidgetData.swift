@@ -3,8 +3,6 @@ import Roll2DoCore
 
 /// A task with its last roll, as the widgets show it.
 struct TaskWidgetData: Identifiable {
-    private static let resultLasts: TimeInterval = 60 * 60
-
     let task: TaskItem
     /// `nil` once it's old enough that you'd be rolling again.
     var lastRoll: RollHistoryEntry?
@@ -14,9 +12,13 @@ struct TaskWidgetData: Identifiable {
         task.id
     }
 
+    var isNatural20: Bool {
+        lastRoll?.isNatural20 == true
+    }
+
     /// When the result makes way for the next target.
     var resultEnds: Date? {
-        lastRoll.map { $0.timestamp + Self.resultLasts }
+        lastRoll?.resultEnds
     }
 
     /// What it shows at `date`: the result while it's fresh, then the target

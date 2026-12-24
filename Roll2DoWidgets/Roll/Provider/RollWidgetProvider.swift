@@ -3,8 +3,8 @@ import WidgetKit
 
 struct RollWidgetEntry: TimelineEntry {
     let date: Date
-    /// 20 until the first roll, like in the app.
-    var number = 20
+    /// `nil` before the first roll, and again once the last one is old.
+    var lastRoll: RollHistoryEntry?
     var rollCount = 0
 }
 
@@ -20,18 +20,25 @@ struct RollWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in _: Context, completion: @escaping @Sendable (RollWidgetEntry) -> Void) {
-        Task { await completion(latestRoll()) }
+        Task { await completion(entries()[0]) }
     }
 
     func getTimeline(in _: Context, completion: @escaping @Sendable (Timeline<RollWidgetEntry>) -> Void) {
-        // Like a real die, it stays on its last number until the next roll.
-        Task { await completion(Timeline(entries: [latestRoll()], policy: .never)) }
+        Task { await completion(Timeline(entries: entries(), policy: .never)) }
     }
 
-    private func latestRoll() async -> RollWidgetEntry {
+    /// The last roll while it's fresh, then a die that's ready to roll.
+    private func entries() async -> [RollWidgetEntry] {
         // Quiet on purpose: the die still works as a button, and a fresh one is
         // better than an error about a number nobody needs.
         let rolls = await (try? historyRepository.fetchRolls(for: nil)) ?? []
-        return RollWidgetEntry(date: .now, number: rolls.first?.rollValue ?? 20, rollCount: rolls.count)
+        let now = Date.now
+        guard let lastRoll = rolls.first, lastRoll.resultEnds > now else {
+            return [RollWidgetEntry(date: now, rollCount: rolls.count)]
+        }
+        return [
+            RollWidgetEntry(date: now, lastRoll: lastRoll, rollCount: rolls.count),
+            RollWidgetEntry(date: lastRoll.resultEnds, rollCount: rolls.count),
+        ]
     }
 }

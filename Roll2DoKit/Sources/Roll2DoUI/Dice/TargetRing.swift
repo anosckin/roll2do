@@ -38,7 +38,7 @@ public struct TargetRing: View {
                     )
             }
             .animation(recolor, value: dc)
-            .animation(recolor, value: color)
+            .animation(recolor, value: color.animationValue)
 
             arrow
         }
@@ -53,7 +53,7 @@ public struct TargetRing: View {
             .fill(color)
             .stroke(color, style: StrokeStyle(lineWidth: arrowWidth / 8, lineJoin: .round))
             .frame(width: arrowWidth, height: arrowWidth * 0.875)
-            .animation(recolor, value: color)
+            .animation(recolor, value: color.animationValue)
             .offset(y: lineWidth * 1.5 + arrowWidth * 0.44 - radius)
             .rotationEffect(RingSegment.middle(of: position))
     }
