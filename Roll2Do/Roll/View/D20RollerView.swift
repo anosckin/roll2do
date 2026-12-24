@@ -43,7 +43,7 @@ struct D20RollerView: View {
             DiceView(
                 number: data.diceVM.displayedNumber,
                 isRolling: data.diceVM.isRolling,
-                config: isNatural20 ? .freeRoll.inverted(on: RollResult.success.color) : .freeRoll
+                config: isNatural20 ? .freeRoll.inverted() : .freeRoll
             )
             .natural20Die(isNatural20)
 

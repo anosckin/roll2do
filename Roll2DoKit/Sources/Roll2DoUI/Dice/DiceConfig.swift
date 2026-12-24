@@ -2,24 +2,15 @@ import SwiftUI
 
 public struct DiceConfig: Sendable {
     public var color: Color
-    /// Without the shading toward the bottom.
-    public var isFlat: Bool
     public var size: CGFloat
     public var fontSize: CGFloat
-    public var numberColor: Color
+    /// A flat white die with a green number, for on top of the green.
+    public private(set) var isInverted = false
 
-    public init(
-        color: Color,
-        isFlat: Bool = false,
-        size: CGFloat,
-        fontSize: CGFloat,
-        numberColor: Color = .white
-    ) {
+    public init(color: Color, size: CGFloat, fontSize: CGFloat) {
         self.color = color
-        self.isFlat = isFlat
         self.size = size
         self.fontSize = fontSize
-        self.numberColor = numberColor
     }
 
     /// For a widget, where the size depends on the phone.
@@ -50,8 +41,10 @@ public struct DiceConfig: Sendable {
         return config
     }
 
-    /// A white die, for on top of `color`.
-    public func inverted(on color: Color) -> DiceConfig {
-        DiceConfig(color: .white, isFlat: true, size: size, fontSize: fontSize, numberColor: color)
+    /// The same die for a natural 20, when everything behind it is green.
+    public func inverted() -> DiceConfig {
+        var config = with(color: .white)
+        config.isInverted = true
+        return config
     }
 }

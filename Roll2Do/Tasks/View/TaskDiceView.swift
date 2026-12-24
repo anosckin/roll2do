@@ -30,7 +30,7 @@ struct TaskDiceView: View {
                 DiceView(
                     number: number,
                     isRolling: diceVM.isRolling,
-                    config: isNatural20 ? config.inverted(on: color) : config.with(color: color)
+                    config: isNatural20 ? config.inverted() : config.with(color: color)
                 )
                 .natural20Die(isNatural20)
                 TargetRingView(

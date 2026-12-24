@@ -112,8 +112,9 @@ struct RollableDie: View {
                 ZStack {
                     DiceView(
                         number: data.lastRoll?.rollValue,
-                        config: isFlooded ? config.inverted(on: color) : config,
-                        settlesAfter: Self.spinTime
+                        config: isFlooded ? config.inverted() : config,
+                        numberAfter: Self.spinTime,
+                        colorAfter: Self.spinTime
                     )
                     .natural20Center()
                     TargetRing(

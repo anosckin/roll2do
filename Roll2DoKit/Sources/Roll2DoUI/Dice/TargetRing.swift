@@ -54,6 +54,8 @@ public struct TargetRing: View {
             .stroke(color, style: StrokeStyle(lineWidth: arrowWidth / 8, lineJoin: .round))
             .frame(width: arrowWidth, height: arrowWidth * 0.875)
             .animation(recolor, value: color.animationValue)
+            // Or a widget holds the turn back until the color changes too.
+            .compositingGroup()
             .offset(y: lineWidth * 1.5 + arrowWidth * 0.44 - radius)
             .rotationEffect(RingSegment.middle(of: position))
     }

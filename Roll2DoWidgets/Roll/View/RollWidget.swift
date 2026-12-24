@@ -22,6 +22,14 @@ struct RollWidgetView: View {
 
     var body: some View {
         PlainDie(entry: entry)
+            // Never seen. The simulator only animates a widget that has some text
+            // that fades, and the number on the die doesn't count.
+            .background {
+                Text(verbatim: "0")
+                    .foregroundStyle(.clear)
+                    .contentTransition(.opacity)
+                    .accessibilityHidden(true)
+            }
             .natural20Flood(entry.lastRoll?.isNatural20 == true, after: PlainDie.spinTime)
     }
 }
@@ -45,9 +53,10 @@ private struct PlainDie: View {
             Button(intent: RollDiceIntent()) {
                 DiceView(
                     number: entry.lastRoll?.rollValue,
-                    config: isFlooded ? config.inverted(on: RollResult.success.color) : config,
+                    config: isFlooded ? config.inverted() : config,
                     spins: entry.rollCount,
-                    settlesAfter: Self.spinTime
+                    // The number changes while it turns. Only the green waits.
+                    colorAfter: Self.spinTime
                 )
                 .natural20Center()
             }
