@@ -1,4 +1,4 @@
-# Roll2Do
+# <img src="docs/icon.png" alt="" width="40" align="absmiddle" /> Roll2Do
 
 An iOS app that decides which chores you do by rolling a d20.
 
