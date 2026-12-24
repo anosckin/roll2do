@@ -13,14 +13,17 @@ final class CoreDataStack: @unchecked Sendable {
     init(inMemory: Bool = false) {
         container = NSPersistentContainer(name: "Roll2Do", managedObjectModel: Self.loadModel())
 
-        let store = NSPersistentStoreDescription(url: inMemory ? URL(fileURLWithPath: "/dev/null") : Self.storeURL)
+        let url = inMemory ? URL(fileURLWithPath: "/dev/null") : Self.storeURL
+        let store = NSPersistentStoreDescription(url: url)
         store.setOption(true as NSNumber, forKey: NSPersistentHistoryTrackingKey)
         store.setOption(true as NSNumber, forKey: NSPersistentStoreRemoteChangeNotificationPostOptionKey)
         container.persistentStoreDescriptions = [store]
 
-        container.loadPersistentStores { _, error in
-            if let error {
-                fatalError("CoreData failed to load persistent stores: \(error)")
+        Self.takingTurns(at: url) {
+            container.loadPersistentStores { _, error in
+                if let error {
+                    fatalError("CoreData failed to load persistent stores: \(error)")
+                }
             }
         }
         container.viewContext.automaticallyMergesChangesFromParent = true
@@ -73,6 +76,17 @@ final class CoreDataStack: @unchecked Sendable {
             context.mergeChanges(fromContextDidSave: transaction.objectIDNotification())
         }
         return transactions.last?.token ?? token
+    }
+
+    /// The app and its widgets can start at the same moment, like right after an
+    /// update. Moving the database to a new version fails when two processes do
+    /// it at once, so the second one waits here.
+    private static func takingTurns(at url: URL, _ work: () -> Void) {
+        let lock = open(url.appendingPathExtension("lock").path, O_CREAT | O_RDWR, 0o600)
+        // Closing it lets the next one in.
+        defer { close(lock) }
+        flock(lock, LOCK_EX)
+        work()
     }
 
     /// In this package's bundle, so the app and its widgets both find it.
